@@ -18,9 +18,8 @@
  *    - URIs de redirección autorizados:
  *      * http://localhost:2020/api/auth/google-callback.php (desarrollo)
  *      * https://kortzen.com/api/auth/google-callback.php (producción)
- * 7. Copia el Client ID y Client Secret aquí abajo
- * ID: 287462075073-lmhplvlmgarkmgosqbo34oqco25esfn5.apps.googleusercontent.com
- * secret: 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
+ * 7. Configura GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en el archivo .env del servidor
+ *    (nunca subas el Client Secret al repositorio Git).
  */
 
 // Cargar configuración general del sistema si no ha sido cargada
@@ -29,14 +28,16 @@ if (!defined('SITE_URL') && file_exists(__DIR__ . '/../../config.php')) {
 }
 
 // ============================================================
-// ⚠️ CONFIGURA ESTOS VALORES CON TUS CREDENCIALES DE GOOGLE
+// CONFIGURACIÓN DE CREDENCIALES GOOGLE OAUTH (DESDE .env)
 // ============================================================
 
 if (!defined('GOOGLE_CLIENT_ID')) {
-    define('GOOGLE_CLIENT_ID', '287462075073-lmhplvlmgarkmgosqbo34oqco25esfn5.apps.googleusercontent.com');
+    $envClientId = getenv('GOOGLE_CLIENT_ID') ?: ($_ENV['GOOGLE_CLIENT_ID'] ?? '');
+    define('GOOGLE_CLIENT_ID', !empty($envClientId) ? $envClientId : '287462075073-lmhplvlmgarkmgosqbo34oqco25esfn5.apps.googleusercontent.com');
 }
 if (!defined('GOOGLE_CLIENT_SECRET')) {
-    define('GOOGLE_CLIENT_SECRET', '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');
+    $envClientSecret = getenv('GOOGLE_CLIENT_SECRET') ?: ($_ENV['GOOGLE_CLIENT_SECRET'] ?? '');
+    define('GOOGLE_CLIENT_SECRET', $envClientSecret);
 }
 
 // Extracción y sanitización estricta del host
