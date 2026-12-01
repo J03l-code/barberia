@@ -544,5 +544,5 @@ include 'includes/header.php';
 </div>
 <?php include 'includes/modal_compra_barbero.php'; ?>
 <script src="js/historial-ventas.js?v=20261119-2" defer></script>
-<script src="js/compras-barberos.js?v=20261126-1" defer></script>
+<script src="js/compras-barberos.js?v=20261201-2" defer></script>
 <?php include 'includes/footer.php'; ?>
