@@ -7,7 +7,8 @@ try {
         throw new InvalidArgumentException('Actualiza la página y vuelve a intentar.');
     }
     $operador = getOperadorVenta(getConnection(), (int) $_SESSION['user_id']);
-    reasignarCita(getConnection(), (int) ($_POST['cita_id'] ?? 0), (int) ($_POST['barbero_id'] ?? 0), $operador);
+    $motivo = trim((string) ($_POST['motivo'] ?? 'Reasignada por administración'));
+    reasignarCita(getConnection(), (int) ($_POST['cita_id'] ?? 0), (int) ($_POST['barbero_id'] ?? 0), $operador, $motivo);
     registrarLog('REASIGNAR', 'citas', (int) $_POST['cita_id'], 'Barbero asignado: #' . (int) $_POST['barbero_id']);
     echo json_encode(['success' => true, 'message' => 'Cita reasignada. Se conservan su fecha, servicio e historial.']);
 } catch (InvalidArgumentException $e) {

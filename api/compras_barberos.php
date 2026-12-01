@@ -39,6 +39,37 @@ try {
             echo json_encode(['success' => true, 'message' => 'Marcado como descontado en rol.']);
             exit;
         }
+        if ($action === 'editar') {
+            $compra = editarCompraBarbero(
+                $pdo,
+                $_POST['compra_id'] ?? null,
+                $_POST['barbero_id'] ?? null,
+                $_POST['cantidad'] ?? null,
+                $_POST['precio_barbero'] ?? null,
+                (int) $_SESSION['user_id'],
+                (string) ($_POST['notas'] ?? '')
+            );
+            notificarStockVentas($pdo, $compra, (int) $compra['barbero_id']);
+            registrarLog('EDITAR_COMPRA_BARBERO', 'compras_barberos', (int) $compra['compra_id'],
+                'Compra #' . $compra['compra_id'] . ' editada: ' . $compra['barbero_nombre'] . ' x' . $compra['cantidad'] . ' ' . $compra['producto_nombre'] . ' ($' . number_format($compra['total'], 2) . ').');
+            echo json_encode([
+                'success' => true,
+                'message' => 'Compra actualizada correctamente.',
+                'compra' => $compra
+            ]);
+            exit;
+        }
+        if ($action === 'eliminar') {
+            $eliminada = eliminarCompraBarbero($pdo, $_POST['compra_id'] ?? null, (int) $_SESSION['user_id']);
+            registrarLog('ELIMINAR_COMPRA_BARBERO', 'compras_barberos', (int) $eliminada['compra_id'],
+                'Compra #' . $eliminada['compra_id'] . ' eliminada (' . $eliminada['barbero_nombre'] . ', $' . number_format($eliminada['total'], 2) . '). Devueltas ' . $eliminada['cantidad_devuelta'] . ' unidades al inventario.');
+            echo json_encode([
+                'success' => true,
+                'message' => 'Compra eliminada y ' . $eliminada['cantidad_devuelta'] . ' unidad(es) devueltas al inventario.',
+                'eliminada' => $eliminada
+            ]);
+            exit;
+        }
 
         // Registrar nueva compra de barbero / personal
         $compra = registrarCompraBarbero(
@@ -64,6 +95,7 @@ try {
     }
 
     $reporte = obtenerComprasBarberos($pdo, $usuario, $_GET);
+    $reporte['puede_administrar'] = esAdministradorCaja($usuario);
     echo json_encode(['success' => true, 'reporte' => $reporte]);
 } catch (InvalidArgumentException $e) {
     http_response_code(400);

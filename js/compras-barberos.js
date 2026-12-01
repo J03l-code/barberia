@@ -66,7 +66,13 @@ document.addEventListener('DOMContentLoaded', () => {
                             </span>
                         </td>
                         <td style="padding:9px 12px;">
-                            ${esPendiente ? `<button type="button" data-cb-marcar="${Number(f.id)}" style="background:#111827;color:#FFF;border:none;border-radius:6px;padding:5px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">Marcar descontado</button>` : '<span style="color:#64748B;font-size:0.75rem;">—</span>'}
+                            ${esPendiente && rep.puede_administrar ? `
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <button type="button" data-cb-marcar="${Number(f.id)}" style="background:#111827;color:#FFF;border:none;border-radius:6px;padding:5px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">Marcar descontado</button>
+                                    <button type="button" data-cb-editar="${Number(f.id)}" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;">Editar</button>
+                                    <button type="button" data-cb-eliminar="${Number(f.id)}" style="background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;">Eliminar</button>
+                                </div>
+                            ` : '<span style="color:#64748B;font-size:0.75rem;">—</span>'}
                         </td>
                     </tr>
                 `;
@@ -90,6 +96,45 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
             });
+
+            tbody.querySelectorAll('[data-cb-editar]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const fila = rep.filas.find(x => Number(x.id) === Number(btn.dataset.cbEditar));
+                    const modal = panel.querySelector('[data-cb-edit-modal]');
+                    if (!fila || !modal) return;
+                    modal.querySelector('[data-cb-edit-id]').value = fila.id;
+                    modal.querySelector('[data-cb-edit-producto]').textContent = fila.producto;
+                    modal.querySelector('[data-cb-edit-barbero]').value = fila.barbero_id;
+                    modal.querySelector('[data-cb-edit-cantidad]').value = fila.cantidad;
+                    modal.querySelector('[data-cb-edit-precio]').value = Number(fila.precio_unitario || 0).toFixed(2);
+                    modal.querySelector('[data-cb-edit-notas]').value = fila.notas || '';
+                    modal.style.display = 'flex';
+                });
+            });
+
+            tbody.querySelectorAll('[data-cb-eliminar]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const fila = rep.filas.find(x => Number(x.id) === Number(btn.dataset.cbEliminar));
+                    const msg = fila
+                        ? `¿Eliminar la compra de ${fila.cantidad}x ${fila.producto} (${fila.barbero}) y devolver las unidades al inventario?`
+                        : '¿Eliminar esta compra y devolver las unidades al inventario?';
+                    if (!confirm(msg)) return;
+                    btn.disabled = true;
+                    const fd = new FormData();
+                    fd.set('action', 'eliminar');
+                    fd.set('compra_id', btn.dataset.cbEliminar);
+                    fd.set('csrf_token', csrf);
+                    try {
+                        const r = await fetch('api/compras_barberos.php', { method: 'POST', body: fd });
+                        const res = await r.json();
+                        if (!res.success) throw new Error(res.message || 'No se pudo eliminar');
+                        cargarPanel(panel);
+                    } catch (e) {
+                        alert(e.message);
+                        btn.disabled = false;
+                    }
+                });
+            });
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="9" style="padding:20px;text-align:center;color:#DC2626;">${esc(err.message)}</td></tr>`;
         }
@@ -100,6 +145,35 @@ document.addEventListener('DOMContentLoaded', () => {
         panel.querySelectorAll('[data-cb-desde],[data-cb-hasta],[data-cb-barbero],[data-cb-estado]').forEach(el => {
             el.addEventListener('change', () => cargarPanel(panel));
         });
+
+        const editModal = panel.querySelector('[data-cb-edit-modal]');
+        const editForm = panel.querySelector('[data-cb-edit-form]');
+        editModal?.querySelectorAll('[data-cb-edit-close]').forEach(b => {
+            b.addEventListener('click', () => { editModal.style.display = 'none'; });
+        });
+        editModal?.addEventListener('click', (ev) => {
+            if (ev.target === editModal) editModal.style.display = 'none';
+        });
+        editForm?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const submitBtn = editForm.querySelector('[data-cb-edit-submit]');
+            if (submitBtn) submitBtn.disabled = true;
+            const fd = new FormData(editForm);
+            fd.set('action', 'editar');
+            fd.set('csrf_token', panel.dataset.csrf || '');
+            try {
+                const r = await fetch('api/compras_barberos.php', { method: 'POST', body: fd });
+                const res = await r.json();
+                if (!res.success) throw new Error(res.message || 'No se pudo editar la compra.');
+                editModal.style.display = 'none';
+                cargarPanel(panel);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
         cargarPanel(panel);
     });
 

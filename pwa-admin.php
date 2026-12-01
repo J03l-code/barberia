@@ -2126,7 +2126,7 @@ $nombreAdmin = $currentUser['nombre'] ?? 'Admin';
     <!-- VIEW 3: CITAS (GESTIÓN COMPLETA IGUAL A LA WEB CON ESTILO PWA) -->
     <!-- ========================================================================= -->
     <section id="viewCitas" class="pwa-view-panel <?php echo $activeTab === 'citas' ? 'active' : ''; ?>">
-        <div class="kortzen-aviso"><a href="javascript:void(0)" onclick="cambiarSubvistaCitasPwa('calendario')">Ver Calendario y Citas sin asignar</a> · <a href="javascript:void(0)" onclick="cambiarVistaPwa('caja')">Cierre de Caja y Contabilidad</a></div>
+        <div class="kortzen-aviso"><a href="javascript:void(0)" onclick="cambiarSubvistaCitasPwa('calendario')">Ver Calendario y Citas sin asignar</a> · <a href="javascript:void(0)" onclick="cambiarVistaPwa('caja')">Cierre de Caja y Contabilidad</a> · <a href="roles_pago.php">Roles de Pago</a></div>
         <!-- Header con Título y Botón + Cita -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <div>
@@ -2254,7 +2254,7 @@ $nombreAdmin = $currentUser['nombre'] ?? 'Admin';
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <div>
                 <h2 style="font-size: 1.3rem; font-weight: 900; color: var(--text-dark);">Cierre de Caja</h2>
-                <p style="font-size: 0.8rem; color: var(--text-gray);">Finanzas de citas, productos y cobros</p>
+                <p style="font-size: 0.8rem; color: var(--text-gray);">Finanzas de citas, productos y cobros · <a href="roles_pago.php" style="color: #1D4ED8; font-weight: 800; text-decoration: none;">Ver Roles de Pago Barberos →</a></p>
             </div>
             <button type="button" onclick="cargarDatosCajaPwa()" class="pwa-btn-secondary" style="background: #111; color: #fff; font-weight: 800; font-size: 0.78rem; padding: 8px 12px; border-radius: 10px; display: flex; align-items: center; gap: 5px;">
                 <i class="fas fa-sync-alt"></i> Actualizar
@@ -3578,6 +3578,37 @@ $nombreAdmin = $currentUser['nombre'] ?? 'Admin';
 <div id="pwaToastNotification" class="pwa-toast-box">
     <i class="fas fa-check-circle"></i>
     <span id="pwaToastText">Operación exitosa</span>
+</div>
+
+<!-- Modal Reasignar Barbero PWA -->
+<div class="pwa-action-sheet" id="pwaReasignarCitaSheet" onclick="if(event.target===this) cerrarModalReasignarCitaPwa()">
+    <div class="pwa-sheet-box">
+        <div style="width: 40px; height: 4px; background: #DDD; border-radius: 4px; margin: 0 auto 16px auto;"></div>
+        <h3 style="margin: 0 0 8px 0; font-size: 1.1rem; font-weight: 900; color: #111827;"><i class="fas fa-exchange-alt" style="color: #1D4ED8;"></i> Reasignar Barbero</h3>
+        <div id="pwaReasignarResumen" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px; margin-bottom: 12px; font-size: 0.8rem; color: #334155;"></div>
+        <form id="formPwaReasignarCita" onsubmit="guardarReasignarCitaPwa(event)" style="display: flex; flex-direction: column; gap: 10px;">
+            <input type="hidden" id="pwaReasignarCitaId" name="cita_id">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8'); ?>">
+            <div>
+                <label style="font-size: 0.74rem; font-weight: 800; color: #334155;">Nuevo Barbero Disponible</label>
+                <select id="pwaReasignarBarberoId" name="barbero_id" required style="width: 100%; padding: 11px; border-radius: 8px; border: 1.5px solid var(--border-pwa); font-weight: 700; margin-top: 4px;">
+                    <option value="">Seleccionar barbero...</option>
+                    <?php foreach ($barberosList as $barbOpt): ?>
+                        <option value="<?php echo (int) $barbOpt['id']; ?>"><?php echo htmlspecialchars($barbOpt['nombre']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label style="font-size: 0.74rem; font-weight: 800; color: #334155;">Motivo (Opcional)</label>
+                <input type="text" id="pwaReasignarMotivo" name="motivo" value="Barbero agendado no puede asistir" style="width: 100%; padding: 11px; border-radius: 8px; border: 1.5px solid var(--border-pwa); margin-top: 4px;">
+            </div>
+            <p style="margin: 0; font-size: 0.72rem; color: #047857; font-weight: 700;">✓ Se conservan cliente, fecha, servicio, precio y propinas.</p>
+            <div style="display: flex; gap: 8px; margin-top: 4px;">
+                <button type="button" onclick="cerrarModalReasignarCitaPwa()" style="flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #E5E7EB; background: #FFF; font-weight: 700;">Cancelar</button>
+                <button type="submit" id="btnPwaConfirmarReasignar" style="flex: 1; padding: 12px; border-radius: 10px; border: none; background: #1D4ED8; color: #FFF; font-weight: 800;">Reasignar</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Modal Finalizar y Propina -->
@@ -5402,6 +5433,9 @@ function renderizarCitasTab() {
                         <button type="button" onclick="abrirModalTerminarCitaPwa(${c.id})" style="flex: 1; min-width: 130px; background: #10B981; color: #FFF; border: none; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
                             <i class="fas fa-check-double"></i> FINALIZAR Y PROPINA
                         </button>
+                        <button type="button" onclick="abrirModalReasignarCitaPwa(${c.id})" style="background: #EFF6FF; color: #1D4ED8; border: 1.5px solid #BFDBFE; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                            <i class="fas fa-exchange-alt"></i> REASIGNAR
+                        </button>
                     ` : (c.estado === 'completada' ? `
                         <button type="button" onclick="abrirModalReciboPwa(${c.id})" style="flex: 1; min-width: 90px; background: #ECFDF5; color: #047857; border: 1.5px solid #A7F3D0; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
                             <i class="fas fa-receipt"></i> RECIBO
@@ -6072,6 +6106,47 @@ function agendarSlotPwa(targetDate, horaInicio, barberoId) {
 
 let citaActualTerminarPwa = null;
 let serviciosAdicionalesSeleccionadosPwa = [];
+
+function abrirModalReasignarCitaPwa(citaId) {
+    const cita = rawCitasList.find(c => Number(c.id) === Number(citaId));
+    if (!cita) return;
+    document.getElementById('pwaReasignarCitaId').value = cita.id;
+    const precio = parseFloat(cita.precio_final > 0 ? cita.precio_final : (cita.servicio_precio || 0)).toFixed(2);
+    document.getElementById('pwaReasignarResumen').innerHTML = `
+        <div><strong>Cliente:</strong> ${escapeHtml(cita.cliente_nombre || 'Cliente')}</div>
+        <div><strong>Servicio:</strong> ${escapeHtml(cita.servicio_nombre || '')} ($${precio})</div>
+        <div><strong>Fecha:</strong> ${escapeHtml((cita.fecha_hora || '').slice(0, 16))}</div>
+        <div><strong>Barbero actual:</strong> ${escapeHtml(cita.barbero_nombre || 'Sin asignar')}</div>
+    `;
+    const sel = document.getElementById('pwaReasignarBarberoId');
+    sel.value = '';
+    Array.from(sel.options).forEach(opt => {
+        opt.disabled = (opt.value && Number(opt.value) === Number(cita.barbero_id));
+    });
+    document.getElementById('pwaReasignarCitaSheet').style.display = 'flex';
+}
+
+function cerrarModalReasignarCitaPwa() {
+    document.getElementById('pwaReasignarCitaSheet').style.display = 'none';
+}
+
+function guardarReasignarCitaPwa(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnPwaConfirmarReasignar');
+    if (btn) btn.disabled = true;
+    const fd = new FormData(document.getElementById('formPwaReasignarCita'));
+    fetch('api/reasignar_cita.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) throw new Error(res.message || 'No se pudo reasignar la cita.');
+            cerrarModalReasignarCitaPwa();
+            location.reload();
+        })
+        .catch(err => {
+            alert(err.message);
+            if (btn) btn.disabled = false;
+        });
+}
 
 function abrirModalTerminarCitaPwa(citaOrId, clienteNombre) {
     document.getElementById('formPwaTerminarCita').reset();

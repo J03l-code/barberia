@@ -270,6 +270,190 @@ function registrarCompraBarbero(
 }
 }
 
+if (!function_exists('editarCompraBarbero')) {
+function editarCompraBarbero(
+    PDO $pdo,
+    $compraId,
+    $barberoId,
+    $cantidad,
+    $precioBarbero,
+    int $operadorId,
+    string $notas = ''
+): array {
+    $compraId = filter_var($compraId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $barberoId = filter_var($barberoId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $cantidad = filter_var($cantidad, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$compraId || !$barberoId || !$cantidad) {
+        throw new InvalidArgumentException('Selecciona una compra, un barbero/personal válido y una cantidad mayor a cero.');
+    }
+    if ($precioBarbero === null || $precioBarbero === '' || !is_numeric($precioBarbero) || !is_finite((float) $precioBarbero) || (float) $precioBarbero < 0 || (float) $precioBarbero > 99999999.99) {
+        throw new InvalidArgumentException('Ingresa un precio válido mayor o igual a cero.');
+    }
+
+    $propia = !$pdo->inTransaction();
+    if ($propia) {
+        asegurarTablasInsumosYComprasBarberos($pdo);
+        $pdo->beginTransaction();
+    }
+    try {
+        $operador = getOperadorVenta($pdo, $operadorId);
+        if (!esAdministradorCaja($operador)) {
+            throw new InvalidArgumentException('Solo administración puede editar compras de barberos.');
+        }
+
+        $stmtCompra = $pdo->prepare('SELECT * FROM compras_barberos WHERE id = ? FOR UPDATE');
+        $stmtCompra->execute([$compraId]);
+        $compra = $stmtCompra->fetch(PDO::FETCH_ASSOC);
+        if (!$compra) {
+            throw new InvalidArgumentException('Compra no encontrada.');
+        }
+        if (($compra['estado_rol'] ?? '') !== 'pendiente_descuento') {
+            throw new InvalidArgumentException('No se puede editar una compra que ya fue descontada en rol.');
+        }
+        validarSucursalVenta($pdo, $operador, (int) $compra['sucursal_id']);
+
+        $stmtBarb = $pdo->prepare('SELECT id, nombre, rol FROM usuarios WHERE id = ? AND activo = 1 FOR UPDATE');
+        $stmtBarb->execute([$barberoId]);
+        $barbero = $stmtBarb->fetch(PDO::FETCH_ASSOC);
+        if (!$barbero) {
+            throw new InvalidArgumentException('El barbero o miembro del personal seleccionado no existe o está inactivo.');
+        }
+
+        $productoId = (int) $compra['producto_id'];
+        $stmtStock = $pdo->prepare('SELECT * FROM inventario WHERE id = ? FOR UPDATE');
+        $stmtStock->execute([$productoId]);
+        $prod = $stmtStock->fetch(PDO::FETCH_ASSOC);
+        if (!$prod) {
+            throw new InvalidArgumentException('El producto asociado ya no existe en el inventario.');
+        }
+
+        $cantidadAnterior = (int) $compra['cantidad'];
+        $delta = $cantidad - $cantidadAnterior;
+        $stockActual = (int) $prod['cantidad'];
+        $restante = $stockActual - $delta;
+
+        if ($delta > 0) {
+            if ($delta > $stockActual) {
+                throw new InvalidArgumentException('Stock insuficiente de ' . $prod['producto'] . ' para aumentar la cantidad.');
+            }
+            $stmtUpdStock = $pdo->prepare('UPDATE inventario SET cantidad = cantidad - ? WHERE id = ? AND cantidad >= ?');
+            $stmtUpdStock->execute([$delta, $productoId, $delta]);
+            if ($stmtUpdStock->rowCount() !== 1) {
+                throw new RuntimeException('El stock cambió. Actualiza el inventario e intenta nuevamente.');
+            }
+        } elseif ($delta < 0) {
+            $devolver = abs($delta);
+            $stmtUpdStock = $pdo->prepare('UPDATE inventario SET cantidad = cantidad + ? WHERE id = ?');
+            $stmtUpdStock->execute([$devolver, $productoId]);
+        }
+
+        $centavos = (int) round((float) $precioBarbero * 100);
+        $precioUnitario = $centavos / 100.0;
+        $total = ($cantidad * $centavos) / 100.0;
+        $notasFinal = trim($notas) !== '' ? trim($notas) : ($compra['notas'] ?? 'Compra de personal para descontar en rol');
+
+        $stmtUpd = $pdo->prepare('UPDATE compras_barberos
+            SET barbero_id = ?, barbero_nombre = ?, cantidad = ?, precio_unitario = ?, total = ?, notas = ?
+            WHERE id = ?');
+        $stmtUpd->execute([
+            $barberoId,
+            $barbero['nombre'],
+            $cantidad,
+            $precioUnitario,
+            $total,
+            $notasFinal,
+            $compraId
+        ]);
+
+        $alertasStock = [];
+        $minimo = (float) ($prod['stock_minimo'] ?? 5);
+        if ($delta > 0 && $restante <= $minimo) {
+            $alertasStock[] = ['producto_id' => $productoId, 'cantidad' => $restante, 'stock_minimo' => $minimo];
+        }
+
+        if ($propia) {
+            $pdo->commit();
+        }
+        return [
+            'compra_id' => $compraId,
+            'barbero_id' => $barberoId,
+            'barbero_nombre' => $barbero['nombre'],
+            'producto_id' => $productoId,
+            'producto_nombre' => $prod['producto'],
+            'cantidad' => $cantidad,
+            'precio_unitario' => $precioUnitario,
+            'total' => $total,
+            'sucursal_id' => (int) $compra['sucursal_id'],
+            'alertas_stock' => $alertasStock
+        ];
+    } catch (Throwable $e) {
+        if ($propia && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+}
+
+if (!function_exists('eliminarCompraBarbero')) {
+function eliminarCompraBarbero(PDO $pdo, $compraId, int $operadorId): array
+{
+    $compraId = filter_var($compraId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$compraId) {
+        throw new InvalidArgumentException('ID de compra inválido.');
+    }
+
+    $propia = !$pdo->inTransaction();
+    if ($propia) {
+        asegurarTablasInsumosYComprasBarberos($pdo);
+        $pdo->beginTransaction();
+    }
+    try {
+        $operador = getOperadorVenta($pdo, $operadorId);
+        if (!esAdministradorCaja($operador)) {
+            throw new InvalidArgumentException('Solo administración puede eliminar compras de barberos.');
+        }
+
+        $stmtCompra = $pdo->prepare('SELECT * FROM compras_barberos WHERE id = ? FOR UPDATE');
+        $stmtCompra->execute([$compraId]);
+        $compra = $stmtCompra->fetch(PDO::FETCH_ASSOC);
+        if (!$compra) {
+            throw new InvalidArgumentException('Compra no encontrada.');
+        }
+        if (($compra['estado_rol'] ?? '') !== 'pendiente_descuento') {
+            throw new InvalidArgumentException('No se puede eliminar una compra que ya fue descontada en rol.');
+        }
+        validarSucursalVenta($pdo, $operador, (int) $compra['sucursal_id']);
+
+        $productoId = (int) $compra['producto_id'];
+        $cantidadDevuelta = (int) $compra['cantidad'];
+        if ($productoId > 0 && $cantidadDevuelta > 0) {
+            $stmtRestore = $pdo->prepare('UPDATE inventario SET cantidad = cantidad + ? WHERE id = ?');
+            $stmtRestore->execute([$cantidadDevuelta, $productoId]);
+        }
+
+        $stmtDel = $pdo->prepare('DELETE FROM compras_barberos WHERE id = ?');
+        $stmtDel->execute([$compraId]);
+
+        if ($propia) {
+            $pdo->commit();
+        }
+        return [
+            'compra_id' => $compraId,
+            'producto_id' => $productoId,
+            'cantidad_devuelta' => $cantidadDevuelta,
+            'barbero_nombre' => $compra['barbero_nombre'] ?? 'Personal',
+            'total' => (float) ($compra['total'] ?? 0)
+        ];
+    } catch (Throwable $e) {
+        if ($propia && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+}
+
 if (!function_exists('obtenerComprasBarberos')) {
 function obtenerComprasBarberos(PDO $pdo, array $usuario, array $filtros = []): array
 {

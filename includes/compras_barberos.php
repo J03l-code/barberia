@@ -66,4 +66,42 @@ $csrfCompras = htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8');
             </tbody>
         </table>
     </div>
+
+    <!-- Modal Editar Compra de Barbero -->
+    <div data-cb-edit-modal style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: #FFF; border-radius: 14px; max-width: 440px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.22);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h4 style="margin: 0; font-size: 1rem; font-weight: 900; color: #111827;">Editar Compra de Barbero</h4>
+                <button type="button" data-cb-edit-close style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: #64748B;">✕</button>
+            </div>
+            <form data-cb-edit-form style="display: flex; flex-direction: column; gap: 10px;">
+                <input type="hidden" name="compra_id" data-cb-edit-id>
+                <div style="font-size: 0.8rem; color: #475569; background: #F8FAFC; padding: 8px 10px; border-radius: 8px;">
+                    Producto: <strong data-cb-edit-producto></strong>
+                </div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: #334155;">Barbero / Personal
+                    <select name="barbero_id" data-cb-edit-barbero required style="width: 100%; height: 38px; margin-top: 4px; border-radius: 8px; border: 1.5px solid #E2E8F0; padding: 0 8px; font-weight: 700;">
+                        <?php foreach ($barberosCompraList as $bc): ?>
+                            <option value="<?php echo (int) $bc['id']; ?>"><?php echo htmlspecialchars($bc['nombre']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <label style="font-size: 0.75rem; font-weight: 700; color: #334155;">Cantidad
+                        <input type="number" name="cantidad" data-cb-edit-cantidad min="1" step="1" required style="width: 100%; height: 38px; margin-top: 4px; border-radius: 8px; border: 1.5px solid #E2E8F0; padding: 0 8px; font-weight: 700;">
+                    </label>
+                    <label style="font-size: 0.75rem; font-weight: 700; color: #334155;">Precio Barbero ($)
+                        <input type="number" name="precio_barbero" data-cb-edit-precio min="0" step="0.01" required style="width: 100%; height: 38px; margin-top: 4px; border-radius: 8px; border: 1.5px solid #E2E8F0; padding: 0 8px; font-weight: 700;">
+                    </label>
+                </div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: #334155;">Notas
+                    <input type="text" name="notas" data-cb-edit-notas placeholder="Motivo o detalle" style="width: 100%; height: 38px; margin-top: 4px; border-radius: 8px; border: 1.5px solid #E2E8F0; padding: 0 8px;">
+                </label>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+                    <button type="button" data-cb-edit-close style="background: #F1F5F9; color: #334155; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer;">Cancelar</button>
+                    <button type="submit" data-cb-edit-submit style="background: #111827; color: #FFF; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 800; cursor: pointer;">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>

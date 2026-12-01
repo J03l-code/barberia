@@ -47,7 +47,7 @@ function marcarCitasSinBarbero(PDO $pdo, int $barberoId, array $operador, ?strin
     return $cantidad;
 }
 
-function reasignarCita(PDO $pdo, int $citaId, int $barberoId, array $operador): void
+function reasignarCita(PDO $pdo, int $citaId, int $barberoId, array $operador, ?string $motivo = 'Reasignada por administración'): void
 {
     if (!esAdministradorCaja($operador)) throw new InvalidArgumentException('Solo administración puede reasignar citas.');
     $pdo->beginTransaction();
@@ -60,8 +60,11 @@ function reasignarCita(PDO $pdo, int $citaId, int $barberoId, array $operador): 
         $stmt = $pdo->prepare('SELECT c.*, COALESCE(s.duracion_minutos,45) AS duracion FROM citas c LEFT JOIN servicios s ON s.id=c.servicio_id WHERE c.id = ? FOR UPDATE');
         $stmt->execute([$citaId]);
         $cita = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$cita || !$cita['reasignacion_pendiente'] || !in_array($cita['estado'], ['pendiente','confirmada'], true)) {
-            throw new InvalidArgumentException('Esta cita no está pendiente de reasignación.');
+        if (!$cita || !in_array($cita['estado'], ['pendiente','confirmada'], true)) {
+            throw new InvalidArgumentException('Solo se pueden reasignar citas activas (pendientes o confirmadas).');
+        }
+        if (empty($cita['reasignacion_pendiente']) && (int) $cita['barbero_id'] === $barberoId) {
+            throw new InvalidArgumentException('La cita ya está asignada a este barbero.');
         }
         if ($cita['fecha_hora'] < date('Y-m-d H:i:s')) throw new InvalidArgumentException('No se puede reasignar una cita pasada.');
         validarSucursalVenta($pdo, $operador, (int) $cita['sucursal_id']);
@@ -99,10 +102,11 @@ function reasignarCita(PDO $pdo, int $citaId, int $barberoId, array $operador): 
                 throw new InvalidArgumentException('El barbero ya tiene otra cita en este horario.');
             }
         }
-        $stmt = $pdo->prepare('UPDATE citas SET barbero_id = ?, reasignacion_pendiente = 0, motivo_reasignacion = NULL WHERE id = ?');
-        $stmt->execute([$barberoId, $citaId]);
+        $motivoFinal = trim((string) $motivo) !== '' ? trim((string) $motivo) : 'Reasignada por administración';
+        $stmt = $pdo->prepare('UPDATE citas SET barbero_id = ?, barbero_anterior_id = COALESCE(barbero_anterior_id, ?), reasignacion_pendiente = 0, motivo_reasignacion = NULL WHERE id = ?');
+        $stmt->execute([$barberoId, $cita['barbero_id'], $citaId]);
         $stmt = $pdo->prepare('INSERT INTO citas_reasignaciones (cita_id, barbero_anterior_id, barbero_nuevo_id, motivo, registrado_por) VALUES (?, ?, ?, ?, ?)');
-        $stmt->execute([$citaId, $cita['barbero_id'], $barberoId, 'Reasignada por administración', $operador['id']]);
+        $stmt->execute([$citaId, $cita['barbero_id'], $barberoId, $motivoFinal, $operador['id']]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

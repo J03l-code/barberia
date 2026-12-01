@@ -158,6 +158,15 @@
                 <?php if (esAdministradorCaja($currentUser)): ?>
                     <a href="caja.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) === 'caja.php' ? 'active' : ''; ?>"><span>Cierre de Caja y Contabilidad</span></a>
                 <?php endif; ?>
+                <?php if (esAdministradorCaja($currentUser) || ($currentUser['rol'] ?? '') === 'barbero'): ?>
+                    <a href="roles_pago.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) === 'roles_pago.php' ? 'active' : ''; ?>">
+                        <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                        <span>Roles de Pago</span>
+                    </a>
+                <?php endif; ?>
                 <?php if (canManageSchedules()): ?>
                     <a href="horarios.php"
                         class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'horarios.php' ? 'active' : ''; ?>">

@@ -741,6 +741,12 @@ function toggleFiltroHoy() {
                                             class="btn-action btn-complete" style="background: #10B981; color: #FFFFFF; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">
                                             <i class="fas fa-check-double"></i> FINALIZAR Y PROPINA
                                         </button>
+                                        <button type="button"
+                                            onclick="abrirModalReasignar(<?php echo htmlspecialchars($cJsonData, ENT_QUOTES, 'UTF-8'); ?>)"
+                                            class="btn-action" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;"
+                                            title="Asignar cita a otro barbero sin perder datos">
+                                            <i class="fas fa-exchange-alt"></i> REASIGNAR
+                                        </button>
                                     <?php elseif ($cita['estado'] === 'completada'): ?>
                                         <button onclick="abrirModalRecibo(<?php echo $cita['id']; ?>)"
                                             class="btn-action" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">
@@ -1056,7 +1062,78 @@ function toggleFiltroHoy() {
     </div>
 </div>
 
+<!-- Modal Reasignar Cita a Nuevo Barbero -->
+<div id="modalReasignarCita" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #FFFFFF; border-radius: 16px; max-width: 460px; width: 100%; padding: 24px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 style="margin: 0; font-size: 1.12rem; font-weight: 900; color: #111827;"><i class="fas fa-exchange-alt" style="color: #1D4ED8;"></i> Reasignar Barbero</h3>
+            <button type="button" onclick="cerrarModalReasignar()" style="background: transparent; border: none; font-size: 1.25rem; cursor: pointer; color: #6B7280;">✕</button>
+        </div>
+        <div id="reasignarResumenBox" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 0.82rem; color: #334155; line-height: 1.45;"></div>
+        <form id="formReasignarCita" onsubmit="guardarReasignarCita(event)" style="display: flex; flex-direction: column; gap: 12px;">
+            <input type="hidden" id="reasignarCitaId" name="cita_id">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCSRFToken(), ENT_QUOTES, 'UTF-8'); ?>">
+            <div>
+                <label style="display: block; font-size: 0.75rem; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 4px;">Nuevo Barbero Disponible</label>
+                <select id="reasignarNuevoBarberoId" name="barbero_id" required class="filter-select" style="width: 100%; padding: 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-weight: 700;">
+                    <option value="">Seleccionar barbero...</option>
+                    <?php foreach ($barberos_lista as $bOpt): ?>
+                        <option value="<?php echo (int) $bOpt['id']; ?>"><?php echo htmlspecialchars($bOpt['nombre']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.75rem; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 4px;">Motivo (Opcional)</label>
+                <input type="text" id="reasignarMotivo" name="motivo" value="Barbero agendado no puede asistir" class="filter-select" style="width: 100%; padding: 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; box-sizing: border-box;">
+            </div>
+            <p style="margin: 0; font-size: 0.74rem; color: #047857; font-weight: 700;">✓ Se conservan cliente, fecha/hora, servicio, precio, propina y adicionales confirmados.</p>
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px;">
+                <button type="button" onclick="cerrarModalReasignar()" class="btn-secondary" style="padding: 10px 16px;">Cancelar</button>
+                <button type="submit" id="btnConfirmarReasignar" class="btn-primary" style="background: #1D4ED8; color: #FFF; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 800; cursor: pointer;">Confirmar Reasignación</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
+    function abrirModalReasignar(cita) {
+        document.getElementById('reasignarCitaId').value = cita.id;
+        const valor = parseFloat(cita.precio_final > 0 ? cita.precio_final : (cita.servicio_precio || 0)).toFixed(2);
+        document.getElementById('reasignarResumenBox').innerHTML = `
+            <div><strong>Cliente:</strong> ${cita.cliente_nombre || 'Cliente'}</div>
+            <div><strong>Servicio:</strong> ${cita.servicio_nombre || ''} ($${valor})</div>
+            <div><strong>Fecha y Hora:</strong> ${(cita.fecha_hora || '').slice(0, 16)}</div>
+            <div><strong>Barbero actual:</strong> ${cita.barbero_nombre || 'Sin asignar'}</div>
+        `;
+        const sel = document.getElementById('reasignarNuevoBarberoId');
+        sel.value = '';
+        Array.from(sel.options).forEach(opt => {
+            opt.disabled = (opt.value && Number(opt.value) === Number(cita.barbero_id));
+        });
+        document.getElementById('modalReasignarCita').style.display = 'flex';
+    }
+
+    function cerrarModalReasignar() {
+        document.getElementById('modalReasignarCita').style.display = 'none';
+    }
+
+    async function guardarReasignarCita(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnConfirmarReasignar');
+        btn.disabled = true;
+        try {
+            const fd = new FormData(document.getElementById('formReasignarCita'));
+            const r = await fetch('api/reasignar_cita.php', { method: 'POST', body: fd });
+            const res = await r.json();
+            if (!res.success) throw new Error(res.message || 'No se pudo reasignar la cita.');
+            cerrarModalReasignar();
+            window.location.reload();
+        } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+        }
+    }
+
     function confirmarEliminar(id) {
         if (confirm('¿Estás seguro de eliminar esta cita de la base de datos?')) {
             enviarAccion(id, 'delete');
