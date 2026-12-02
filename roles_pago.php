@@ -51,9 +51,12 @@ include 'includes/header.php';
         <h1 class="page-title">Roles de Pago de Barberos</h1>
         <p style="margin:4px 0 0;color:#64748B;font-size:0.86rem;">Desglose de servicios realizados, comisiones, propinas, ventas de productos y descuentos por compras en rol.</p>
     </div>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a id="rpBtnPdfGeneral" href="api/roles_pago_pdf.php?periodo=semanal" class="btn-primary" style="background:#DC2626;color:#FFF;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:800;font-size:0.84rem;display:inline-flex;align-items:center;gap:6px;">
+            <i class="fas fa-file-pdf"></i> Descargar PDF
+        </a>
         <button type="button" onclick="window.print()" class="btn-secondary" style="padding:10px 16px;font-weight:800;">
-            <i class="fas fa-print"></i> Imprimir / PDF
+            <i class="fas fa-print"></i> Imprimir
         </button>
     </div>
 </div>
@@ -119,6 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sucEl && sucEl.value) params.set('sucursal_id', sucEl.value);
         if (barbEl && barbEl.value) params.set('barbero_id', barbEl.value);
 
+        const btnPdfGen = document.getElementById('rpBtnPdfGeneral');
+        if (btnPdfGen) btnPdfGen.href = 'api/roles_pago_pdf.php?' + params.toString();
+
         const cont = document.getElementById('rpListaBarberos');
         try {
             const resp = await fetch('api/roles_pago.php?' + params.toString());
@@ -164,11 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div style="font-size:1.05rem;font-weight:900;color:#111827;">${esc(b.nombre)} <span style="font-size:0.75rem;font-weight:700;color:#64748B;">(${esc(b.sucursal)})</span></div>
                             <div style="font-size:0.74rem;color:#475569;margin-top:2px;">Comisiones: ${b.comision_diaria}% Lun-Vie · ${b.comision_finde}% Sáb-Dom · ${b.comision_productos_pct}% Productos</div>
                         </div>
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <div style="text-align:right;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <div style="text-align:right;margin-right:4px;">
                                 <div style="font-size:0.7rem;font-weight:800;color:#64748B;text-transform:uppercase;">Neto a Pagar</div>
                                 <div style="font-size:1.3rem;font-weight:900;color:#047857;">${money(b.neto_a_pagar)}</div>
                             </div>
+                            <a href="api/roles_pago_pdf.php?${(() => { const p = new URLSearchParams(params); p.set('barbero_id', b.barbero_id); return p.toString(); })()}" style="background:#DC2626;color:#FFF;text-decoration:none;border-radius:8px;padding:8px 11px;font-size:0.76rem;font-weight:800;display:inline-flex;align-items:center;gap:5px;">
+                                <i class="fas fa-file-pdf"></i> PDF
+                            </a>
                             <button type="button" class="no-print" onclick="this.closest('.rol-card').querySelector('.rol-detail-box').hidden = !this.closest('.rol-card').querySelector('.rol-detail-box').hidden" style="background:#111827;color:#FFF;border:none;border-radius:8px;padding:8px 12px;font-size:0.76rem;font-weight:800;cursor:pointer;">
                                 Ver Desglose
                             </button>

@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../includes/insumos_barberos.php';
 require_once __DIR__ . '/../includes/reasignacion.php';
 require_once __DIR__ . '/../includes/roles_pago.php';
+require_once __DIR__ . '/../includes/roles_pago_pdf.php';
 
 if (!function_exists('getUsuarioSucursalesIds')) {
     function getUsuarioSucursalesIds($id = null) { return [1]; }
@@ -109,5 +110,16 @@ $operadorBarb = getOperadorVenta($pdo, 3);
 $repSoloBarb = obtenerRolesPagoBarberos($pdo, $operadorBarb, ['periodo' => 'diario', 'barbero_id' => 4]);
 assert(count($repSoloBarb['barberos']) === 1 && (int) $repSoloBarb['barberos'][0]['barbero_id'] === 3, "Un barbero solo puede ver su propio rol.");
 echo "OK: Roles de pago calculan comisiones, propinas, productos, descuentos y desglose correctamente.\n";
+
+// 4. Generación de PDF de Rol de Pago con logo KORTZEN
+$logoPath = __DIR__ . '/../assets/icons/icon-192.png';
+$pdfBytes = generarRolPagoPdf($repRoles, $logoPath);
+assert(str_starts_with($pdfBytes, '%PDF-1.4'), "El archivo debe comenzar con cabecera PDF-1.4.");
+assert(str_contains($pdfBytes, "xref\n") && str_contains($pdfBytes, '%%EOF'), "El PDF debe tener tabla xref y cierre %%EOF.");
+assert(str_contains($pdfBytes, 'KORTZEN BARBERIA') && str_contains($pdfBytes, 'Barbero 1') && str_contains($pdfBytes, 'NETO A PAGAR'), "El PDF debe contener encabezado, nombre del barbero y neto a pagar.");
+if (function_exists('imagecreatetruecolor') && is_file($logoPath)) {
+    assert(str_contains($pdfBytes, '/DCTDecode') && str_contains($pdfBytes, '/Im1 Do'), "El PDF debe incrustar el logo de KORTZEN.");
+}
+echo "OK: PDF de rol de pago se genera correctamente con logo KORTZEN y desglose detallado.\n";
 
 echo "Todas las pruebas de novedades operativas completadas.\n";
