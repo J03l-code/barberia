@@ -206,7 +206,7 @@ include 'includes/header.php';
 
 <div class="page-header">
     <div>
-        <h1 class="page-title" style="margin: 0; font-size: 1.6rem; font-weight: 900;">Gestión de Clientes</h1>
+        <h1 class="page-title" style="margin: 0; font-size: 1.6rem; font-weight: 900;">Gestión de Clientes <span style="color: #6B7280; font-weight: 700; font-size: 1.25rem;">(<?php echo count($clientes); ?>)</span></h1>
         <p style="color: #6B7280; font-size: 0.88rem; margin-top: 4px; margin-bottom: 0;">Directorio completo de clientes, datos de contacto y fidelización</p>
     </div>
     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
