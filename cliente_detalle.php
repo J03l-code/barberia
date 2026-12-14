@@ -5,6 +5,7 @@
  */
 require_once 'config.php';
 requireLogin();
+$currentUser = getCurrentUser();
 
 if (isBarbero()) {
     header('Location: barber-dashboard.php?error=' . urlencode('Solo el administrador puede ver el perfil completo del cliente.'));

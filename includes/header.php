@@ -1,3 +1,8 @@
+<?php
+if (!isset($currentUser) || !is_array($currentUser)) {
+    $currentUser = (function_exists('getCurrentUser') ? getCurrentUser() : null) ?: [];
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 

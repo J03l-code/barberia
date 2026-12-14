@@ -232,6 +232,7 @@ include 'includes/header.php';
                 <th>EMAIL</th>
                 <th>TELÉFONO</th>
                 <th>PUNTOS KORTZEN</th>
+                <th>CORTES</th>
                 <th>FECHA REGISTRO</th>
                 <th style="text-align: right;">ACCIONES</th>
             </tr>
@@ -303,9 +304,15 @@ include 'includes/header.php';
                             <?php endif; ?>
                         </td>
                         <td>
-                            <strong style="color: #D97706; background: #FEF3C7; padding: 4px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 800;">
+                            <strong style="color: #D97706; background: #FEF3C7; padding: 4px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">
                                 🏆 <?php echo number_format(intval($cliente['puntos'] ?? 0)); ?> pts
                             </strong>
+                        </td>
+                        <td style="white-space: nowrap;">
+                            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 0.76rem; line-height: 1.25;">
+                                <span style="color: #374151; font-weight: 700;">Agendados: <strong style="color: #111827;"><?php echo (int) ($condC['total'] ?? 0); ?></strong></span>
+                                <span style="color: #059669; font-weight: 700;">Finalizados: <strong><?php echo (int) ($condC['completadas'] ?? 0); ?></strong></span>
+                            </div>
                         </td>
                         <td style="color: #6B7280; font-size: 0.82rem;">
                             <i class="far fa-calendar-alt" style="margin-right: 4px;"></i>
@@ -325,7 +332,7 @@ include 'includes/header.php';
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr id="noResultsRow">
-                    <td colspan="6" style="text-align: center; padding: 40px; color: #6B7280;">
+                    <td colspan="7" style="text-align: center; padding: 40px; color: #6B7280;">
                         <i class="fas fa-users-slash" style="font-size: 2rem; color: #D1D5DB; display: block; margin-bottom: 10px;"></i>
                         No hay clientes registrados.
                     </td>
