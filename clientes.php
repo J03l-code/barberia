@@ -266,15 +266,15 @@ include 'includes/header.php';
                                         <?php echo htmlspecialchars($cNombre); ?>
                                     </a>
                                     <?php if ($condC && (!empty($condC['alerta_cancelaciones']) || !empty($condC['no_asistio']) || !empty($condC['bloqueado']))): ?>
-                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;">
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
                                             <?php if (!empty($condC['alerta_cancelaciones'])): ?>
-                                                <span style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">⚠️ Canceló <?php echo (int) $condC['canceladas']; ?></span>
+                                                <span style="background:#FFFBEB;color:#92400E;border:1px solid #FCD34D;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-exclamation-triangle" style="font-size:9px;"></i> Canceló <?php echo (int) $condC['canceladas']; ?></span>
                                             <?php endif; ?>
                                             <?php if (!empty($condC['no_asistio'])): ?>
-                                                <span style="background:#FFEDD5;color:#C2410C;border:1px solid #FB923C;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">🚫 Faltó <?php echo (int) $condC['no_asistio']; ?></span>
+                                                <span style="background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-user-times" style="font-size:9px;"></i> Faltó <?php echo (int) $condC['no_asistio']; ?></span>
                                             <?php endif; ?>
                                             <?php if (!empty($condC['bloqueado'])): ?>
-                                                <span style="background:#FEE2E2;color:#DC2626;border:1px solid #F87171;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:900;">🔒 Bloqueado</span>
+                                                <span style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-lock" style="font-size:9px;"></i> Bloqueado</span>
                                             <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
@@ -313,7 +313,7 @@ include 'includes/header.php';
                         </td>
                         <td style="text-align: right;">
                             <div class="actions-cell" style="justify-content: flex-end;">
-                                <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cliente['id']; ?>)" class="btn-action" style="background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; font-weight: 800;">📊 HISTORIAL</button>
+                                <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cliente['id']; ?>)" class="btn-action" style="background: #FFFFFF; color: #111827; border-color: #D1D5DB; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;"><i class="fas fa-history" style="font-size: 11px; color: #4B5563;"></i> HISTORIAL</button>
                                 <a href="cliente_detalle.php?id=<?php echo $cliente['id']; ?>" class="btn-action" style="background: #111827; color: #FFFFFF; border-color: #111827;">DETALLES</a>
                                 <a href="clientes_editar.php?id=<?php echo $cliente['id']; ?>" class="btn-action">EDITAR</a>
                                 <button
@@ -437,5 +437,5 @@ function confirmarEliminar(id, nombre) {
 </script>
 
 <?php include 'includes/modal_historial_cliente.php'; ?>
-<script src="js/historial-cliente-modal.js?v=20261214-1" defer></script>
+<script src="js/historial-cliente-modal.js?v=20261214-2" defer></script>
 <?php include 'includes/footer.php'; ?>

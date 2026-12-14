@@ -1,6 +1,7 @@
 (function () {
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const money = (n) => '$' + (Number(n) || 0).toFixed(2);
+    const dot = (color) => `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${color};margin-right:5px;vertical-align:middle;"></span>`;
 
     let currentDashboard = null;
     let currentFilter = 'todas';
@@ -16,15 +17,15 @@
 
     function estadoBadge(estado) {
         const map = {
-            completada: { txt: 'FINALIZADA', bg: '#DCFCE7', fg: '#166534' },
-            confirmada: { txt: 'CONFIRMADA', bg: '#DBEAFE', fg: '#1D4ED8' },
-            pendiente: { txt: 'PENDIENTE', bg: '#FEF3C7', fg: '#92400E' },
-            en_atencion: { txt: 'EN ATENCIÓN', bg: '#E0F2FE', fg: '#0369A1' },
-            cancelada: { txt: 'CANCELADA', bg: '#FEE2E2', fg: '#DC2626' },
-            no_asistio: { txt: 'NO ASISTIÓ', bg: '#FFEDD5', fg: '#C2410C' }
+            completada: { txt: 'Finalizada', bg: '#ECFDF5', fg: '#047857', bd: '#A7F3D0' },
+            confirmada: { txt: 'Confirmada', bg: '#EFF6FF', fg: '#1D4ED8', bd: '#BFDBFE' },
+            pendiente: { txt: 'Pendiente', bg: '#FFFBEB', fg: '#B45309', bd: '#FDE68A' },
+            en_atencion: { txt: 'En atención', bg: '#F0F9FF', fg: '#0369A1', bd: '#BAE6FD' },
+            cancelada: { txt: 'Cancelada', bg: '#FEF2F2', fg: '#B91C1C', bd: '#FECACA' },
+            no_asistio: { txt: 'No asistió', bg: '#FFF7ED', fg: '#C2410C', bd: '#FED7AA' }
         };
-        const cfg = map[estado] || { txt: String(estado || '').toUpperCase(), bg: '#F1F5F9', fg: '#475569' };
-        return `<span style="display:inline-block;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:900;background:${cfg.bg};color:${cfg.fg};">${cfg.txt}</span>`;
+        const cfg = map[estado] || { txt: String(estado || ''), bg: '#F3F4F6', fg: '#4B5563', bd: '#D1D5DB' };
+        return `<span style="display:inline-block;padding:3px 8px;border-radius:4px;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;background:${cfg.bg};color:${cfg.fg};border:1px solid ${cfg.bd};">${esc(cfg.txt)}</span>`;
     }
 
     function filtrarCitas(citas, filtro) {
@@ -32,8 +33,8 @@
         if (filtro === 'cancelada') return citas.filter((c) => c.estado === 'cancelada');
         if (filtro === 'no_asistio') return citas.filter((c) => c.estado === 'no_asistio');
         if (filtro === 'proximas') {
-            const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
-            return citas.filter((c) => ['pendiente', 'confirmada', 'en_atencion'].includes(c.estado) && (c.fecha_hora || '') >= nowStr.slice(0, 10));
+            const nowStr = new Date().toISOString().slice(0, 10);
+            return citas.filter((c) => ['pendiente', 'confirmada', 'en_atencion'].includes(c.estado) && (c.fecha_hora || '') >= nowStr);
         }
         return citas;
     }
@@ -48,8 +49,8 @@
         const csrf = modal.dataset.csrf || '';
 
         document.getElementById('mdcNombre').textContent = cli.nombre || 'Cliente';
-        document.getElementById('mdcContacto').textContent = [cli.telefono, cli.email, `${cli.puntos || 0} pts`].filter(Boolean).join(' · ');
-        document.getElementById('mdcBadgeBloqueado').style.display = cli.bloqueado ? 'inline-block' : 'none';
+        document.getElementById('mdcContacto').textContent = [cli.telefono, cli.email, `${cli.puntos || 0} pts`].filter(Boolean).join('  ·  ');
+        document.getElementById('mdcBadgeBloqueado').style.display = cli.bloqueado ? 'inline-flex' : 'none';
 
         const btnWa = document.getElementById('mdcBtnWhatsapp');
         if (cli.whatsapp_url) {
@@ -64,21 +65,21 @@
 
         const btnBloq = document.getElementById('mdcBtnBloqueo');
         if (cli.bloqueado) {
-            btnBloq.textContent = '🔓 Desbloquear';
-            btnBloq.style.background = '#ECFDF5';
-            btnBloq.style.color = '#047857';
-            btnBloq.style.borderColor = '#A7F3D0';
+            btnBloq.innerHTML = '<i class="fas fa-unlock"></i> Desbloquear';
+            btnBloq.style.background = 'rgba(16,185,129,0.16)';
+            btnBloq.style.color = '#6EE7B7';
+            btnBloq.style.borderColor = 'rgba(16,185,129,0.45)';
         } else {
-            btnBloq.textContent = '🔒 Bloquear Cliente';
-            btnBloq.style.background = '#FEF2F2';
-            btnBloq.style.color = '#DC2626';
-            btnBloq.style.borderColor = '#FECACA';
+            btnBloq.innerHTML = '<i class="fas fa-lock"></i> Bloquear Cliente';
+            btnBloq.style.background = 'rgba(220,38,38,0.14)';
+            btnBloq.style.color = '#FCA5A5';
+            btnBloq.style.borderColor = 'rgba(248,113,113,0.4)';
         }
         btnBloq.onclick = async () => {
             const bloquear = cli.bloqueado ? 0 : 1;
             let motivo = '';
             if (bloquear) {
-                const respPrompt = prompt(`¿Bloquear a ${cli.nombre} para que NO pueda agendar más citas?\nIngresa el motivo (opcional):`, cli.motivo_bloqueo || 'Cancelaciones / inasistencias reiteradas');
+                const respPrompt = prompt(`¿Bloquear a ${cli.nombre} para que no pueda agendar más citas?\nIngresa el motivo (opcional):`, cli.motivo_bloqueo || 'Cancelaciones / inasistencias reiteradas');
                 if (respPrompt === null) return;
                 motivo = respPrompt;
             } else {
@@ -105,13 +106,13 @@
 
         let alertasHtml = '';
         if (cli.bloqueado) {
-            alertasHtml += `<div style="background:#FEF2F2;border:1.5px solid #F87171;color:#991B1B;padding:10px 14px;border-radius:10px;font-size:0.82rem;font-weight:800;">🔒 Cliente BLOQUEADO para reservas en línea.${cli.motivo_bloqueo ? ' Motivo: ' + esc(cli.motivo_bloqueo) : ''}</div>`;
+            alertasHtml += `<div style="background:#FFFFFF;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#991B1B;padding:11px 14px;border-radius:8px;font-size:0.8rem;font-weight:700;display:flex;align-items:center;gap:9px;"><i class="fas fa-lock" style="color:#DC2626;"></i><span>Cliente bloqueado para reservas en línea.${cli.motivo_bloqueo ? ' Motivo: ' + esc(cli.motivo_bloqueo) : ''}</span></div>`;
         }
         if (k.alerta_cancelaciones || k.no_asistio > 0) {
             const partes = [];
             if (k.canceladas >= 2) partes.push(`ya ha cancelado ${k.canceladas} citas antes`);
             if (k.no_asistio > 0) partes.push(`no asistió ${k.no_asistio} ${k.no_asistio === 1 ? 'vez' : 'veces'}`);
-            alertasHtml += `<div style="background:#FFFBEB;border:1.5px solid #F59E0B;color:#92400E;padding:10px 14px;border-radius:10px;font-size:0.82rem;font-weight:800;">⚠️ Alerta de conducta: Este cliente ${partes.join(' y ')}. Tener precaución o confirmar asistencia por WhatsApp.</div>`;
+            alertasHtml += `<div style="background:#FFFFFF;border:1px solid #FDE68A;border-left:4px solid #D97706;color:#92400E;padding:11px 14px;border-radius:8px;font-size:0.8rem;font-weight:700;display:flex;align-items:center;gap:9px;"><i class="fas fa-exclamation-triangle" style="color:#D97706;"></i><span>Alerta de conducta: este cliente ${partes.join(' y ')}. Confirmar asistencia antes del turno.</span></div>`;
         }
 
         const pctComp = Math.max(0, Math.min(100, Number(k.tasa_asistencia) || 0));
@@ -119,8 +120,8 @@
         const pctNoAs = Math.max(0, Math.min(100, Number(k.tasa_no_asistio) || 0));
 
         const barberChips = (dash.por_barbero || []).length
-            ? dash.por_barbero.map((b) => `<span style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:5px 10px;font-size:0.74rem;font-weight:700;color:#1E293B;">✂️ ${esc(b.barbero)}: <strong>${b.total}</strong> <small style="color:#16A34A;">(${b.completadas} ✓)</small>${b.canceladas ? ` <small style="color:#DC2626;">(${b.canceladas} ✕)</small>` : ''}${b.no_asistio ? ` <small style="color:#C2410C;">(${b.no_asistio} no asistió)</small>` : ''}</span>`).join('')
-            : '<span style="font-size:0.78rem;color:#64748B;">Sin citas registradas aún.</span>';
+            ? dash.por_barbero.map((b) => `<span style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:5px 10px;font-size:0.74rem;font-weight:600;color:#1F2937;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-cut" style="color:#6B7280;font-size:0.68rem;"></i><span>${esc(b.barbero)}:</span> <strong>${b.total}</strong> <span style="color:#059669;font-size:0.7rem;">(${b.completadas} fin.)</span>${b.canceladas ? `<span style="color:#DC2626;font-size:0.7rem;">(${b.canceladas} canc.)</span>` : ''}${b.no_asistio ? `<span style="color:#C2410C;font-size:0.7rem;">(${b.no_asistio} no asis.)</span>` : ''}</span>`).join('')
+            : '<span style="font-size:0.76rem;color:#6B7280;">Sin citas registradas aún.</span>';
 
         const citasFiltradas = filtrarCitas(dash.citas || [], currentFilter);
         const tabs = [
@@ -131,99 +132,99 @@
             { id: 'proximas', label: `Próximas (${k.proximas})` }
         ];
 
+        const kpiCard = (label, value, accent, valColor) => `
+            <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-top:3px solid ${accent};border-radius:8px;padding:12px 10px;text-align:center;">
+                <div style="font-size:0.65rem;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em;">${label}</div>
+                <div style="font-size:1.4rem;font-weight:800;color:${valColor};margin-top:4px;font-variant-numeric:tabular-nums;">${value}</div>
+            </div>
+        `;
+
         const body = document.getElementById('mdcBody');
         body.innerHTML = `
             ${alertasHtml}
 
-            <!-- 6 KPIs -->
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;">
-                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#64748B;text-transform:uppercase;">Agendadas</div>
-                    <div style="font-size:1.35rem;font-weight:900;color:#111827;">${k.total}</div>
-                </div>
-                <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#065F46;text-transform:uppercase;">Finalizadas</div>
-                    <div style="font-size:1.35rem;font-weight:900;color:#047857;">${k.completadas}</div>
-                </div>
-                <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#991B1B;text-transform:uppercase;">Canceladas</div>
-                    <div style="font-size:1.35rem;font-weight:900;color:#DC2626;">${k.canceladas}</div>
-                </div>
-                <div style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#9A3412;text-transform:uppercase;">No Asistió</div>
-                    <div style="font-size:1.35rem;font-weight:900;color:#C2410C;">${k.no_asistio}</div>
-                </div>
-                <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#1E40AF;text-transform:uppercase;">Próximas</div>
-                    <div style="font-size:1.35rem;font-weight:900;color:#1D4ED8;">${k.proximas}</div>
-                </div>
-                <div style="background:#111827;border-radius:10px;padding:10px;text-align:center;">
-                    <div style="font-size:0.66rem;font-weight:800;color:#9CA3AF;text-transform:uppercase;">Invertido</div>
-                    <div style="font-size:1.2rem;font-weight:900;color:#FBBF24;">${money(k.total_invertido)}</div>
+            <!-- 6 KPIs sobrios con acento superior -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;">
+                ${kpiCard('Agendadas', k.total, '#111111', '#111111')}
+                ${kpiCard('Finalizadas', k.completadas, '#10B981', '#047857')}
+                ${kpiCard('Canceladas', k.canceladas, '#EF4444', '#B91C1C')}
+                ${kpiCard('No asistió', k.no_asistio, '#F97316', '#C2410C')}
+                ${kpiCard('Próximas', k.proximas, '#3B82F6', '#1D4ED8')}
+                <div style="background:#111111;border:1px solid #111111;border-top:3px solid #C0A062;border-radius:8px;padding:12px 10px;text-align:center;">
+                    <div style="font-size:0.65rem;font-weight:800;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.06em;">Invertido</div>
+                    <div style="font-size:1.25rem;font-weight:800;color:#C0A062;margin-top:4px;font-variant-numeric:tabular-nums;">${money(k.total_invertido)}</div>
                 </div>
             </div>
 
-            <!-- Barra visual de cumplimiento -->
-            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
-                <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:800;color:#334155;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-                    <span>Comportamiento de Asistencia</span>
-                    <span>🟢 ${pctComp}% Finalizadas · 🔴 ${pctCanc}% Canceladas · 🟠 ${pctNoAs}% No asistió</span>
+            <!-- Barra visual de cumplimiento sobria -->
+            <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;font-weight:700;color:#111827;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+                    <span style="text-transform:uppercase;letter-spacing:0.04em;font-size:0.7rem;color:#6B7280;font-weight:800;">Comportamiento de Asistencia</span>
+                    <span style="display:inline-flex;align-items:center;gap:12px;color:#374151;font-size:0.74rem;flex-wrap:wrap;">
+                        <span>${dot('#10B981')}${pctComp}% Finalizadas</span>
+                        <span>${dot('#EF4444')}${pctCanc}% Canceladas</span>
+                        <span>${dot('#F97316')}${pctNoAs}% No asistió</span>
+                    </span>
                 </div>
-                <div style="height:12px;background:#E2E8F0;border-radius:999px;overflow:hidden;display:flex;">
+                <div style="height:8px;background:#F3F4F6;border-radius:999px;overflow:hidden;display:flex;">
                     <div style="width:${pctComp}%;background:#10B981;" title="Finalizadas ${pctComp}%"></div>
                     <div style="width:${pctCanc}%;background:#EF4444;" title="Canceladas ${pctCanc}%"></div>
                     <div style="width:${pctNoAs}%;background:#F97316;" title="No asistió ${pctNoAs}%"></div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
                     ${barberChips}
                 </div>
             </div>
 
             <!-- Notas internas del cliente -->
-            <div style="background:#FAFAFA;border:1px solid #E5E7EB;border-radius:10px;padding:12px;">
-                <label style="display:block;font-size:0.72rem;font-weight:800;color:#334155;text-transform:uppercase;margin-bottom:6px;">📝 Notas Internas del Cliente (solo visible para Admin)</label>
+            <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:0.7rem;font-weight:800;color:#4B5563;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">
+                    <i class="fas fa-sticky-note" style="color:#6B7280;"></i> Notas Internas del Cliente (solo visible para administración)
+                </label>
                 <div style="display:flex;gap:8px;align-items:flex-start;">
-                    <textarea id="mdcNotasCliente" rows="2" placeholder="Ej: No vino y no contestó, cliente puntual, vino pero no pagó..." style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:8px 10px;font-size:0.82rem;font-family:inherit;resize:vertical;">${esc(cli.notas || '')}</textarea>
-                    <button type="button" id="mdcGuardarNotasCli" style="background:#111827;color:#FFF;border:none;border-radius:8px;padding:10px 14px;font-size:0.76rem;font-weight:800;cursor:pointer;white-space:nowrap;">Guardar Nota</button>
+                    <textarea id="mdcNotasCliente" rows="2" placeholder="Ej: No vino y no contestó, cliente puntual, vino pero no pagó..." style="flex:1;border:1px solid #D1D5DB;border-radius:6px;padding:8px 10px;font-size:0.82rem;font-family:inherit;resize:vertical;color:#111827;background:#FAFAFA;">${esc(cli.notas || '')}</textarea>
+                    <button type="button" id="mdcGuardarNotasCli" style="background:#111111;color:#FFFFFF;border:none;border-radius:6px;padding:10px 14px;font-size:0.75rem;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;">
+                        <i class="fas fa-save"></i> Guardar Nota
+                    </button>
                 </div>
             </div>
 
             <!-- Filtros y tabla de citas -->
-            <div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-                    ${tabs.map((t) => `<button type="button" data-mdc-filter="${t.id}" style="padding:6px 11px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${currentFilter === t.id ? '#111827' : '#CBD5E1'};background:${currentFilter === t.id ? '#111827' : '#FFF'};color:${currentFilter === t.id ? '#FFF' : '#334155'};">${t.label}</button>`).join('')}
+            <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+                    ${tabs.map((t) => `<button type="button" data-mdc-filter="${t.id}" style="padding:6px 12px;border-radius:6px;font-size:0.73rem;font-weight:700;cursor:pointer;border:1px solid ${currentFilter === t.id ? '#111111' : '#D1D5DB'};background:${currentFilter === t.id ? '#111111' : '#FFFFFF'};color:${currentFilter === t.id ? '#FFFFFF' : '#374151'};">${t.label}</button>`).join('')}
                 </div>
-                <div style="overflow-x:auto;border:1px solid #E2E8F0;border-radius:10px;">
+                <div style="overflow-x:auto;border:1px solid #E5E7EB;border-radius:8px;">
                     <table style="width:100%;border-collapse:collapse;font-size:0.78rem;">
                         <thead>
-                            <tr style="background:#F8FAFC;text-align:left;color:#475569;">
-                                <th style="padding:8px 10px;">Fecha</th>
-                                <th style="padding:8px 10px;">Servicio</th>
-                                <th style="padding:8px 10px;">Barbero</th>
-                                <th style="padding:8px 10px;">Valor</th>
-                                <th style="padding:8px 10px;">Estado / Cancelación</th>
-                                <th style="padding:8px 10px;">Incidencia / Nota</th>
+                            <tr style="background:#F9FAFB;text-align:left;color:#6B7280;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;">
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Fecha</th>
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Servicio</th>
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Barbero</th>
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Valor</th>
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Estado / Cancelación</th>
+                                <th style="padding:9px 10px;border-bottom:1px solid #E5E7EB;">Incidencia / Nota</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${citasFiltradas.length ? citasFiltradas.map((c) => `
-                                <tr style="border-top:1px solid #F1F5F9;">
-                                    <td style="padding:8px 10px;white-space:nowrap;font-weight:700;">${esc((c.fecha_hora || '').slice(0, 16))}</td>
-                                    <td style="padding:8px 10px;">${esc(c.servicio)}</td>
-                                    <td style="padding:8px 10px;">${esc(c.barbero)}</td>
-                                    <td style="padding:8px 10px;font-weight:800;">${money(c.precio_final)}</td>
-                                    <td style="padding:8px 10px;">
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:9px 10px;white-space:nowrap;font-weight:700;color:#111827;font-variant-numeric:tabular-nums;">${esc((c.fecha_hora || '').slice(0, 16))}</td>
+                                    <td style="padding:9px 10px;color:#1F2937;">${esc(c.servicio)}</td>
+                                    <td style="padding:9px 10px;color:#4B5563;">${esc(c.barbero)}</td>
+                                    <td style="padding:9px 10px;font-weight:700;color:#111827;font-variant-numeric:tabular-nums;">${money(c.precio_final)}</td>
+                                    <td style="padding:9px 10px;">
                                         ${estadoBadge(c.estado)}
-                                        ${c.cancelado_por ? `<div style="font-size:0.68rem;color:#991B1B;margin-top:3px;">Por: ${esc(c.cancelado_por)}${c.fecha_cancelacion ? ' (' + esc(String(c.fecha_cancelacion).slice(0, 16)) + ')' : ''}</div>` : ''}
+                                        ${c.cancelado_por ? `<div style="font-size:0.68rem;color:#991B1B;margin-top:4px;">Por: ${esc(c.cancelado_por)}${c.fecha_cancelacion ? ' (' + esc(String(c.fecha_cancelacion).slice(0, 16)) + ')' : ''}</div>` : ''}
                                     </td>
-                                    <td style="padding:8px 10px;min-width:170px;">
-                                        <div style="display:flex;gap:4px;">
-                                            <input type="text" data-mdc-cita-nota-input="${c.id}" value="${esc(c.notas_incidencia || '')}" placeholder="Ej: No contestó..." style="flex:1;min-width:110px;border:1px solid #CBD5E1;border-radius:6px;padding:4px 7px;font-size:0.74rem;">
-                                            <button type="button" data-mdc-cita-nota-save="${c.id}" style="background:#334155;color:#FFF;border:none;border-radius:6px;padding:4px 8px;font-size:0.7rem;font-weight:700;cursor:pointer;">✓</button>
+                                    <td style="padding:9px 10px;min-width:175px;">
+                                        <div style="display:flex;gap:5px;">
+                                            <input type="text" data-mdc-cita-nota-input="${c.id}" value="${esc(c.notas_incidencia || '')}" placeholder="Ej: No contestó..." style="flex:1;min-width:110px;border:1px solid #D1D5DB;border-radius:6px;padding:5px 8px;font-size:0.74rem;color:#111827;">
+                                            <button type="button" data-mdc-cita-nota-save="${c.id}" title="Guardar incidencia" style="background:#111111;color:#FFFFFF;border:none;border-radius:6px;padding:5px 9px;font-size:0.7rem;cursor:pointer;"><i class="fas fa-check"></i></button>
                                         </div>
                                     </td>
                                 </tr>
-                            `).join('') : `<tr><td colspan="6" style="padding:18px;text-align:center;color:#64748B;">Sin citas en esta categoría.</td></tr>`}
+                            `).join('') : `<tr><td colspan="6" style="padding:20px;text-align:center;color:#6B7280;">Sin citas en esta categoría.</td></tr>`}
                         </tbody>
                     </table>
                 </div>
@@ -289,7 +290,7 @@
         modal.style.display = 'flex';
         document.getElementById('mdcNombre').textContent = 'Cargando cliente...';
         document.getElementById('mdcContacto').textContent = '';
-        document.getElementById('mdcBody').innerHTML = '<div style="text-align:center;padding:30px;color:#64748B;">Cargando historial del cliente...</div>';
+        document.getElementById('mdcBody').innerHTML = '<div style="text-align:center;padding:32px;color:#6B7280;font-size:0.86rem;">Cargando historial del cliente...</div>';
 
         try {
             const resp = await fetch('api/cliente_historial.php?cliente_id=' + encodeURIComponent(clienteId));
@@ -297,7 +298,7 @@
             if (!res.success) throw new Error(res.message || 'No se pudo cargar el historial.');
             renderDashboard(res.dashboard);
         } catch (err) {
-            document.getElementById('mdcBody').innerHTML = `<div style="padding:20px;color:#DC2626;text-align:center;font-weight:700;">${esc(err.message)}</div>`;
+            document.getElementById('mdcBody').innerHTML = `<div style="padding:20px;color:#B91C1C;text-align:center;font-weight:700;">${esc(err.message)}</div>`;
         }
     };
 

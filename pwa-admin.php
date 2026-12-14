@@ -5350,13 +5350,13 @@ function renderizarCitasTab() {
                     <div>
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                             <div style="font-size: 1rem; font-weight: 900; color: #111;">${escapeHtml(c.cliente_nombre || 'Cliente')}</div>
-                            ${c.cliente_id ? `<button type="button" onclick="abrirDashboardClienteAdmin(${Number(c.cliente_id)})" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 6px; padding: 2px 7px; font-size: 0.68rem; font-weight: 800; cursor: pointer;">📊 Historial</button>` : ''}
+                            ${c.cliente_id ? `<button type="button" onclick="abrirDashboardClienteAdmin(${Number(c.cliente_id)})" style="background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB; border-radius: 4px; padding: 2px 7px; font-size: 0.68rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;"><i class="fas fa-history" style="font-size: 0.65rem; color: #6B7280;"></i> Historial</button>` : ''}
                         </div>
                         ${(Number(c.cliente_cancelaciones) >= 2 || Number(c.cliente_no_asistio) >= 1 || Number(c.cliente_bloqueado) === 1) ? `
                             <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
-                                ${Number(c.cliente_cancelaciones) >= 2 ? `<span style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:5px;padding:1px 6px;font-size:0.66rem;font-weight:800;">⚠️ Canceló ${Number(c.cliente_cancelaciones)} veces antes</span>` : ''}
-                                ${Number(c.cliente_no_asistio) >= 1 ? `<span style="background:#FFEDD5;color:#C2410C;border:1px solid #FB923C;border-radius:5px;padding:1px 6px;font-size:0.66rem;font-weight:800;">🚫 No asistió (${Number(c.cliente_no_asistio)})</span>` : ''}
-                                ${Number(c.cliente_bloqueado) === 1 ? `<span style="background:#FEE2E2;color:#DC2626;border:1px solid #F87171;border-radius:5px;padding:1px 6px;font-size:0.66rem;font-weight:900;">🔒 Bloqueado</span>` : ''}
+                                ${Number(c.cliente_cancelaciones) >= 2 ? `<span style="background:#FFFBEB;color:#92400E;border:1px solid #FCD34D;border-radius:4px;padding:1px 6px;font-size:0.66rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-exclamation-triangle" style="font-size:0.62rem;"></i> Canceló ${Number(c.cliente_cancelaciones)} veces antes</span>` : ''}
+                                ${Number(c.cliente_no_asistio) >= 1 ? `<span style="background:#FFF7ED;color:#9A3412;border:1px solid #FDBA74;border-radius:4px;padding:1px 6px;font-size:0.66rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-user-times" style="font-size:0.62rem;"></i> No asistió (${Number(c.cliente_no_asistio)})</span>` : ''}
+                                ${Number(c.cliente_bloqueado) === 1 ? `<span style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:4px;padding:1px 6px;font-size:0.66rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-lock" style="font-size:0.62rem;"></i> Bloqueado</span>` : ''}
                             </div>
                         ` : ''}
                         ${c.cliente_telefono ? `
@@ -8547,6 +8547,6 @@ document.addEventListener('click', function(e) {
 <script src="js/historial-ventas.js?v=20261119-2" defer></script>
 <script src="js/compras-barberos.js?v=20261201-2" defer></script>
 <?php include 'includes/modal_historial_cliente.php'; ?>
-<script src="js/historial-cliente-modal.js?v=20261214-1" defer></script>
+<script src="js/historial-cliente-modal.js?v=20261214-2" defer></script>
 </body>
 </html>

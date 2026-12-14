@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kortzen-v105';
+const CACHE_NAME = 'kortzen-v106';
 const ASSETS_TO_CACHE = [
   '/assets/icons/favicon.png',
   '/manifest.json'

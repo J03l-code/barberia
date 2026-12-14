@@ -212,32 +212,34 @@ $backText = isBarbero() ? 'Volver a mi Panel' : 'Volver a Clientes';
 <?php if ($esBloqueadoCli || $citasCanceladas >= 2 || $citasNoAsistio > 0): ?>
 <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
     <?php if ($esBloqueadoCli): ?>
-        <div style="background:#FEF2F2;border:1.5px solid #EF4444;color:#991B1B;padding:12px 16px;border-radius:10px;font-weight:800;font-size:0.88rem;">
-            🔒 ESTE CLIENTE ESTÁ BLOQUEADO PARA RESERVAS EN LÍNEA.<?php echo !empty($cliente['motivo_bloqueo']) ? ' Motivo: ' . htmlspecialchars($cliente['motivo_bloqueo']) : ''; ?>
+        <div style="background:#1A1414;border:1px solid #3F1D1D;border-left:3px solid #EF4444;color:#FCA5A5;padding:12px 16px;border-radius:8px;font-weight:700;font-size:0.86rem;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-lock" style="color:#EF4444;"></i>
+            <span>ESTE CLIENTE ESTÁ BLOQUEADO PARA RESERVAS EN LÍNEA.<?php echo !empty($cliente['motivo_bloqueo']) ? ' Motivo: ' . htmlspecialchars($cliente['motivo_bloqueo']) : ''; ?></span>
         </div>
     <?php endif; ?>
     <?php if ($citasCanceladas >= 2 || $citasNoAsistio > 0): ?>
-        <div style="background:#FFFBEB;border:1.5px solid #F59E0B;color:#92400E;padding:12px 16px;border-radius:10px;font-weight:800;font-size:0.88rem;">
-            ⚠️ Alerta de reincidencia:
+        <div style="background:#1A1812;border:1px solid #3D3118;border-left:3px solid #D97706;color:#FDE68A;padding:12px 16px;border-radius:8px;font-weight:700;font-size:0.86rem;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-exclamation-triangle" style="color:#F59E0B;"></i>
+            <span>Alerta de reincidencia:
             <?php if ($citasCanceladas >= 2) echo "Este cliente ya ha cancelado {$citasCanceladas} citas antes. "; ?>
-            <?php if ($citasNoAsistio > 0) echo "No asistió {$citasNoAsistio} " . ($citasNoAsistio === 1 ? 'vez' : 'veces') . "."; ?>
+            <?php if ($citasNoAsistio > 0) echo "No asistió {$citasNoAsistio} " . ($citasNoAsistio === 1 ? 'vez' : 'veces') . "."; ?></span>
         </div>
     <?php endif; ?>
 </div>
 <?php endif; ?>
 
 <!-- Control de Bloqueo y Notas Internas -->
-<div style="background:#141414;border:1px solid #262626;border-radius:14px;padding:18px 20px;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;">
+<div style="background:#141414;border:1px solid #262626;border-radius:10px;padding:18px 20px;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;">
     <div style="flex:1;min-width:260px;">
-        <label style="display:block;font-size:0.74rem;color:#AAAAAA;font-weight:800;text-transform:uppercase;margin-bottom:6px;">📝 Notas / Incidencias del Cliente (Solo Admin)</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#AAAAAA;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;"><i class="fas fa-sticky-note" style="color:#C0A062;"></i> Notas / Incidencias del Cliente (Solo Admin)</label>
         <div style="display:flex;gap:8px;">
-            <textarea id="cliDetNotas" rows="2" placeholder="Ej: No vino y no contestó, vino pero no pagó..." style="flex:1;background:#1F1F1F;border:1px solid #333;color:#FFF;border-radius:8px;padding:8px 10px;font-size:0.86rem;font-family:inherit;"><?php echo htmlspecialchars($cliente['notas'] ?? ''); ?></textarea>
-            <button type="button" onclick="guardarNotasClienteDet()" style="background:#C0A062;color:#111;border:none;border-radius:8px;padding:10px 14px;font-weight:900;font-size:0.78rem;cursor:pointer;white-space:nowrap;">Guardar Nota</button>
+            <textarea id="cliDetNotas" rows="2" placeholder="Ej: No vino y no contestó, vino pero no pagó..." style="flex:1;background:#1F1F1F;border:1px solid #333;color:#FFF;border-radius:6px;padding:8px 10px;font-size:0.86rem;font-family:inherit;"><?php echo htmlspecialchars($cliente['notas'] ?? ''); ?></textarea>
+            <button type="button" onclick="guardarNotasClienteDet()" style="background:#C0A062;color:#111;border:none;border-radius:6px;padding:10px 14px;font-weight:800;font-size:0.78rem;cursor:pointer;white-space:nowrap;">Guardar Nota</button>
         </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
-        <button type="button" id="btnToggleBloqDet" onclick="toggleBloqueoClienteDet(<?php echo $esBloqueadoCli ? '0' : '1'; ?>)" style="padding:11px 18px;border-radius:8px;font-weight:900;font-size:0.82rem;cursor:pointer;border:none;<?php echo $esBloqueadoCli ? 'background:#10B981;color:#FFF;' : 'background:#DC2626;color:#FFF;'; ?>">
-            <?php echo $esBloqueadoCli ? '🔓 DESBLOQUEAR CLIENTE' : '🔒 BLOQUEAR PARA RESERVAS'; ?>
+        <button type="button" id="btnToggleBloqDet" onclick="toggleBloqueoClienteDet(<?php echo $esBloqueadoCli ? '0' : '1'; ?>)" style="padding:10px 16px;border-radius:6px;font-weight:800;font-size:0.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:7px;letter-spacing:0.03em;<?php echo $esBloqueadoCli ? 'background:#065F46;color:#ECFDF5;border:1px solid #10B981;' : 'background:#2A1215;color:#FCA5A5;border:1px solid #991B1B;'; ?>">
+            <?php echo $esBloqueadoCli ? '<i class="fas fa-unlock"></i> DESBLOQUEAR CLIENTE' : '<i class="fas fa-lock"></i> BLOQUEAR PARA RESERVAS'; ?>
         </button>
     </div>
 </div>
@@ -271,12 +273,16 @@ $backText = isBarbero() ? 'Volver a mi Panel' : 'Volver a Clientes';
 </div>
 
 <!-- Barra visual de cumplimiento y resumen por barbero -->
-<div style="background:#141414;border:1px solid #262626;border-radius:12px;padding:16px 20px;margin-bottom:22px;color:#FFF;">
-    <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <span>Indicador Visual de Cumplimiento</span>
-        <span>🟢 <?php echo $pctCompCli; ?>% Finalizadas · 🔴 <?php echo $pctCancCli; ?>% Canceladas · 🟠 <?php echo $pctNoAsCli; ?>% No asistió</span>
+<div style="background:#141414;border:1px solid #262626;border-radius:10px;padding:16px 20px;margin-bottom:22px;color:#FFF;">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:700;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <span style="text-transform:uppercase;letter-spacing:0.05em;color:#CCCCCC;">Indicador Visual de Cumplimiento</span>
+        <span style="display:inline-flex;align-items:center;gap:12px;color:#AAAAAA;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10B981;"></span><?php echo $pctCompCli; ?>% Finalizadas</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;"></span><?php echo $pctCancCli; ?>% Canceladas</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F97316;"></span><?php echo $pctNoAsCli; ?>% No asistió</span>
+        </span>
     </div>
-    <div style="height:12px;background:#262626;border-radius:999px;overflow:hidden;display:flex;">
+    <div style="height:8px;background:#262626;border-radius:999px;overflow:hidden;display:flex;">
         <div style="width:<?php echo $pctCompCli; ?>%;background:#10B981;"></div>
         <div style="width:<?php echo $pctCancCli; ?>%;background:#EF4444;"></div>
         <div style="width:<?php echo $pctNoAsCli; ?>%;background:#F97316;"></div>
@@ -284,8 +290,9 @@ $backText = isBarbero() ? 'Volver a mi Panel' : 'Volver a Clientes';
     <?php if (!empty($resumenBarberosCli)): ?>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
             <?php foreach ($resumenBarberosCli as $bN => $bStats): ?>
-                <span style="background:#1F1F1F;border:1px solid #333;border-radius:8px;padding:5px 10px;font-size:0.78rem;color:#E5E7EB;">
-                    ✂️ <strong><?php echo htmlspecialchars($bN); ?></strong>: <?php echo (int) $bStats['total']; ?> citas (<?php echo (int) $bStats['completadas']; ?> ✓<?php if ($bStats['canceladas'] > 0) echo ', ' . (int) $bStats['canceladas'] . ' ✕'; ?><?php if ($bStats['no_asistio'] > 0) echo ', ' . (int) $bStats['no_asistio'] . ' no asistió'; ?>)
+                <span style="background:#1F1F1F;border:1px solid #333;border-radius:6px;padding:5px 10px;font-size:0.76rem;color:#E5E7EB;display:inline-flex;align-items:center;gap:6px;">
+                    <i class="fas fa-cut" style="font-size:0.68rem;color:#C0A062;"></i>
+                    <strong><?php echo htmlspecialchars($bN); ?></strong>: <?php echo (int) $bStats['total']; ?> citas (<span style="color:#10B981;"><?php echo (int) $bStats['completadas']; ?> fin.</span><?php if ($bStats['canceladas'] > 0) echo ', <span style="color:#EF4444;">' . (int) $bStats['canceladas'] . ' canc.</span>'; ?><?php if ($bStats['no_asistio'] > 0) echo ', <span style="color:#F97316;">' . (int) $bStats['no_asistio'] . ' no asistió</span>'; ?>)
                 </span>
             <?php endforeach; ?>
         </div>
@@ -357,7 +364,7 @@ $backText = isBarbero() ? 'Volver a mi Panel' : 'Volver a Clientes';
                         <td style="padding: 14px 12px;">
                             <div style="display:flex;gap:4px;">
                                 <input type="text" id="incidencia_cita_<?php echo (int) $cita['id']; ?>" value="<?php echo htmlspecialchars($cita['notas_incidencia'] ?? ''); ?>" placeholder="Ej: No contestó..." style="background:#1F1F1F;border:1px solid #333;color:#FFF;border-radius:6px;padding:5px 8px;font-size:0.78rem;width:140px;">
-                                <button type="button" onclick="guardarIncidenciaCitaDet(<?php echo (int) $cita['id']; ?>)" style="background:#374151;color:#FFF;border:none;border-radius:6px;padding:5px 9px;font-size:0.75rem;font-weight:800;cursor:pointer;">✓</button>
+                                <button type="button" onclick="guardarIncidenciaCitaDet(<?php echo (int) $cita['id']; ?>)" title="Guardar incidencia" style="background:#262626;color:#E5E7EB;border:1px solid #3F3F46;border-radius:6px;padding:5px 9px;font-size:0.75rem;font-weight:700;cursor:pointer;"><i class="fas fa-check"></i></button>
                             </div>
                         </td>
                     </tr>

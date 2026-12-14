@@ -147,8 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     tarjeta.style.left = (posicion.carril*100/posicion.columnas) + '%';
                     tarjeta.dataset.estado = Number(e.reasignacion_pendiente) ? 'sin_asignar' : e.estado;
                     const alertaParts = [];
-                    if (Number(e.cliente_cancelaciones) >= 2) alertaParts.push(`⚠️ Canceló ${Number(e.cliente_cancelaciones)}`);
-                    if (Number(e.cliente_no_asistio) >= 1) alertaParts.push(`🚫 Faltó ${Number(e.cliente_no_asistio)}`);
+                    if (Number(e.cliente_cancelaciones) >= 2) alertaParts.push(`Canceló ${Number(e.cliente_cancelaciones)}`);
+                    if (Number(e.cliente_no_asistio) >= 1) alertaParts.push(`Faltó ${Number(e.cliente_no_asistio)}`);
                     const estadoTxt = Number(e.reasignacion_pendiente) ? 'Sin barbero asignado' : e.estado.replaceAll('_',' ');
                     tarjeta.append(nodo('strong',e.fecha_hora.slice(11,16) + ' · ' + e.cliente),nodo('span',e.servicio),nodo('small', alertaParts.length ? `${estadoTxt} · ${alertaParts.join(' ')}` : estadoTxt));
                     tarjeta.title = `${e.cliente} · ${e.servicio} · ${nombre} · ${e.sucursal}${alertaParts.length ? ' · ' + alertaParts.join(', ') : ''}`;

@@ -608,28 +608,28 @@ function toggleFiltroHoy() {
                                             <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cita['cliente_id']; ?>)" style="background:none;border:none;padding:0;font-weight:800;color:#111827;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#CBD5E1;font-size:0.9rem;" title="Ver dashboard e historial completo del cliente">
                                                 <?php echo htmlspecialchars($cita['cliente_nombre']); ?>
                                             </button>
-                                            <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cita['cliente_id']; ?>)" style="background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;cursor:pointer;" title="Abrir historial visual del cliente">
-                                                📊 Historial
+                                            <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cita['cliente_id']; ?>)" style="background:#FFFFFF;color:#374151;border:1px solid #D1D5DB;border-radius:4px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;" title="Abrir historial visual del cliente">
+                                                <i class="fas fa-history" style="font-size:9px;color:#6B7280;"></i> Historial
                                             </button>
                                         <?php else: ?>
                                             <div style="font-weight: 700; color: #111827;"><?php echo htmlspecialchars($cita['cliente_nombre']); ?></div>
                                         <?php endif; ?>
                                     </div>
                                     <?php if ($condCli && (!empty($condCli['alerta_cancelaciones']) || !empty($condCli['no_asistio']) || !empty($condCli['bloqueado']))): ?>
-                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;">
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
                                             <?php if (!empty($condCli['alerta_cancelaciones'])): ?>
-                                                <span style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;" title="Este cliente ya ha cancelado más de una vez antes">
-                                                    ⚠️ Canceló <?php echo (int) $condCli['canceladas']; ?> veces antes
+                                                <span style="background:#FFFBEB;color:#92400E;border:1px solid #FCD34D;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px;" title="Este cliente ya ha cancelado más de una vez antes">
+                                                    <i class="fas fa-exclamation-triangle" style="font-size:9px;"></i> Canceló <?php echo (int) $condCli['canceladas']; ?> veces antes
                                                 </span>
                                             <?php endif; ?>
                                             <?php if (!empty($condCli['no_asistio'])): ?>
-                                                <span style="background:#FFEDD5;color:#C2410C;border:1px solid #FB923C;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">
-                                                    🚫 No asistió (<?php echo (int) $condCli['no_asistio']; ?>)
+                                                <span style="background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px;">
+                                                    <i class="fas fa-user-times" style="font-size:9px;"></i> No asistió (<?php echo (int) $condCli['no_asistio']; ?>)
                                                 </span>
                                             <?php endif; ?>
                                             <?php if (!empty($condCli['bloqueado'])): ?>
-                                                <span style="background:#FEE2E2;color:#DC2626;border:1px solid #F87171;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:900;">
-                                                    🔒 Bloqueado
+                                                <span style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px;">
+                                                    <i class="fas fa-lock" style="font-size:9px;"></i> Bloqueado
                                                 </span>
                                             <?php endif; ?>
                                         </div>
@@ -1979,6 +1979,6 @@ function toggleFiltroHoy() {
     });
 </script>
 <?php include 'includes/modal_historial_cliente.php'; ?>
-<script src="js/historial-cliente-modal.js?v=20261214-1" defer></script>
+<script src="js/historial-cliente-modal.js?v=20261214-2" defer></script>
 
 <?php include 'includes/footer.php'; ?>
