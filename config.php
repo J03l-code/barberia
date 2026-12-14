@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/finanzas.php';
 require_once __DIR__ . '/includes/ventas_productos.php';
 require_once __DIR__ . '/includes/reasignacion.php';
+require_once __DIR__ . '/includes/clientes_historial.php';
 /**
  * Configuración de Conexión a Base de Datos
  * Sistema de Gestión de Barberías
@@ -441,6 +442,11 @@ function getConnection()
                     $pdo->exec("UPDATE sucursales SET horario_apertura = '10:00:00' WHERE horario_apertura IS NULL OR horario_apertura = '00:00:00' OR horario_apertura = '00:00'");
                     $pdo->exec("UPDATE sucursales SET horario_cierre = '20:00:00' WHERE horario_cierre IS NULL OR horario_cierre = '00:00:00' OR horario_cierre = '00:00'");
                 } catch (Throwable $e_suc) {}
+
+                // Columnas aditivas para control de clientes (bloqueo, cancelaciones, incidencias)
+                try {
+                    asegurarColumnasControlClientes($pdo);
+                } catch (Throwable $e_ctrl) {}
             }
 
 

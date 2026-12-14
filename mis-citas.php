@@ -96,9 +96,17 @@ if ($cliente_id) {
         <!-- Dynamic List of Appointments -->
         <div class="pwa-section-title">Próximas citas</div>
         
+        <?php
+            $polCancelMis = function_exists('obtenerPoliticasReservaCancelacion')
+                ? obtenerPoliticasReservaCancelacion(getConnection())
+                : ['horas_limite_cancelacion' => 1];
+            $horasLimMis = (int) ($polCancelMis['horas_limite_cancelacion'] ?? 1);
+            $labelHorasMis = $horasLimMis === 1 ? '1 hora' : "{$horasLimMis} horas";
+        ?>
         <?php if (!empty($citasFuturas)): ?>
             <?php foreach ($citasFuturas as $c): 
                 $ts_fut = strtotime($c['fecha_hora']);
+                $horasRestantesMis = ($ts_fut - time()) / 3600;
             ?>
             <div class="pwa-upcoming-card">
                 <div class="pwa-upcoming-body">
@@ -114,11 +122,17 @@ if ($cliente_id) {
                     </div>
                 </div>
                 <div style="display: flex; gap: 0.6rem; margin-top: 0.75rem;">
-                    <a href="reservar.php?reagendar_id=<?php echo $c['id']; ?>" class="pwa-btn-secondary" style="flex: 1; text-align: center;">REAGENDAR</a>
-                    <form action="/api/cancelar_cita.php" method="POST" style="flex: 1;" onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?');">
-                        <input type="hidden" name="cita_id" value="<?php echo $c['id']; ?>">
-                        <button type="submit" class="pwa-btn-secondary" style="width: 100%; color: #dc3545; border-color: #dc3545; background: #fff; cursor: pointer;">CANCELAR</button>
-                    </form>
+                    <?php if ($horasRestantesMis >= $horasLimMis): ?>
+                        <a href="reservar.php?reagendar_id=<?php echo $c['id']; ?>" class="pwa-btn-secondary" style="flex: 1; text-align: center;">REAGENDAR</a>
+                        <form action="/api/cancelar_cita.php" method="POST" style="flex: 1;" onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?');">
+                            <input type="hidden" name="cita_id" value="<?php echo $c['id']; ?>">
+                            <button type="submit" class="pwa-btn-secondary" style="width: 100%; color: #dc3545; border-color: #dc3545; background: #fff; cursor: pointer;">CANCELAR</button>
+                        </form>
+                    <?php else: ?>
+                        <div style="width: 100%; text-align: center; font-size: 0.75rem; color: #777777; font-weight: 700; background: #f5f5f5; padding: 10px; border-radius: 8px; border: 1px solid #e0e0e0;">
+                            🔒 No se puede cancelar ni reagendar (faltan menos de <?php echo htmlspecialchars($labelHorasMis); ?>). Contacta a la barbería.
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
             <?php endforeach; ?>

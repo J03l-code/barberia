@@ -53,4 +53,4 @@
     </div>
     <div data-cuadricula-calendario class="kortzen-calendario" hidden></div>
 </div>
-<script src="js/calendario-citas.js" defer></script>
+<script src="js/calendario-citas.js?v=20261214-1" defer></script>

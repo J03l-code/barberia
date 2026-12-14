@@ -394,6 +394,19 @@ include 'includes/header.php';
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div>
+                    <label class="config-label">Anticipación Mínima para Reservar (Minutos)</label>
+                    <input type="number" name="minutos_anticipacion_reserva" value="<?php echo htmlspecialchars($configs['minutos_anticipacion_reserva'] ?? '40'); ?>" min="0" max="1440" class="config-input" required>
+                    <small class="config-help">Tiempo mínimo antes de la cita para que un cliente pueda agendar en línea (por defecto: 40 min).</small>
+                </div>
+                <div>
+                    <label class="config-label">Límite Mínimo para Cancelar (Horas)</label>
+                    <input type="number" name="horas_limite_cancelacion" value="<?php echo htmlspecialchars($configs['horas_limite_cancelacion'] ?? '1'); ?>" min="0" max="72" class="config-input" required>
+                    <small class="config-help">Horas mínimas antes de la cita para permitir cancelar desde la web/PWA (por defecto: 1 hora).</small>
+                </div>
+            </div>
+
             <div>
                 <label class="config-label">Título del Cuadro de Políticas</label>
                 <input type="text" name="politica_reserva_titulo" value="<?php echo htmlspecialchars($configs['politica_reserva_titulo'] ?? 'POLÍTICA DE RESERVAS'); ?>" class="config-input" placeholder="POLÍTICA DE RESERVAS" required>

@@ -245,6 +245,12 @@ include 'includes/header.php';
                     $cFoto = $cliente['foto_perfil'] ?? '';
                     $cInitial = strtoupper(mb_substr($cNombre, 0, 1, 'UTF-8'));
                     $searchData = strtolower($cNombre . ' ' . $cEmail . ' ' . $cTel);
+                    if (!isset($conductaClientesMap)) {
+                        $conductaClientesMap = function_exists('obtenerResumenConductaClientes')
+                            ? obtenerResumenConductaClientes(getConnection(), array_column($clientes, 'id'))
+                            : [];
+                    }
+                    $condC = $conductaClientesMap[(int) $cliente['id']] ?? null;
                 ?>
                     <tr class="cliente-row" data-search="<?php echo htmlspecialchars($searchData); ?>">
                         <td>
@@ -259,6 +265,19 @@ include 'includes/header.php';
                                     <a href="cliente_detalle.php?id=<?php echo $cliente['id']; ?>" style="color: #111827; text-decoration: none; font-weight: 800; font-size: 0.95rem;">
                                         <?php echo htmlspecialchars($cNombre); ?>
                                     </a>
+                                    <?php if ($condC && (!empty($condC['alerta_cancelaciones']) || !empty($condC['no_asistio']) || !empty($condC['bloqueado']))): ?>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;">
+                                            <?php if (!empty($condC['alerta_cancelaciones'])): ?>
+                                                <span style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">⚠️ Canceló <?php echo (int) $condC['canceladas']; ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($condC['no_asistio'])): ?>
+                                                <span style="background:#FFEDD5;color:#C2410C;border:1px solid #FB923C;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">🚫 Faltó <?php echo (int) $condC['no_asistio']; ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($condC['bloqueado'])): ?>
+                                                <span style="background:#FEE2E2;color:#DC2626;border:1px solid #F87171;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:900;">🔒 Bloqueado</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </td>
@@ -294,6 +313,7 @@ include 'includes/header.php';
                         </td>
                         <td style="text-align: right;">
                             <div class="actions-cell" style="justify-content: flex-end;">
+                                <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cliente['id']; ?>)" class="btn-action" style="background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; font-weight: 800;">📊 HISTORIAL</button>
                                 <a href="cliente_detalle.php?id=<?php echo $cliente['id']; ?>" class="btn-action" style="background: #111827; color: #FFFFFF; border-color: #111827;">DETALLES</a>
                                 <a href="clientes_editar.php?id=<?php echo $cliente['id']; ?>" class="btn-action">EDITAR</a>
                                 <button
@@ -416,4 +436,6 @@ function confirmarEliminar(id, nombre) {
 }
 </script>
 
+<?php include 'includes/modal_historial_cliente.php'; ?>
+<script src="js/historial-cliente-modal.js?v=20261214-1" defer></script>
 <?php include 'includes/footer.php'; ?>

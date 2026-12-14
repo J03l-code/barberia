@@ -374,8 +374,15 @@ if ($cliente_id) {
                 <?php endif; ?>
             </div>
 
+            <?php
+            $polCancelCli = function_exists('obtenerPoliticasReservaCancelacion')
+                ? obtenerPoliticasReservaCancelacion($pdo)
+                : ['horas_limite_cancelacion' => 1];
+            $horasLimCancel = (int) ($polCancelCli['horas_limite_cancelacion'] ?? 1);
+            $labelHorasLim = $horasLimCancel === 1 ? '1 hora' : "{$horasLimCancel} horas";
+            ?>
             <div style="display: flex; gap: 0.6rem; margin-top: 0.6rem; align-items: center;">
-                <?php if ($horasFaltantes >= 2): ?>
+                <?php if ($horasFaltantes >= $horasLimCancel): ?>
                     <a href="reservar.php?reagendar_id=<?php echo $proxima_cita['id']; ?>" class="pwa-btn-secondary" style="flex: 1; text-align: center; text-decoration: none; font-size: 0.8rem; font-weight: 800; padding: 10px;">REAGENDAR</a>
                     
                     <form action="api/citas_action.php" method="POST" style="flex: 1; margin: 0;" onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?');">
@@ -386,7 +393,7 @@ if ($cliente_id) {
                 <?php else: ?>
                     <div style="width: 100%; text-align: center; font-size: 0.75rem; color: #777777; font-weight: 700; background: #f5f5f5; padding: 10px; border-radius: 8px; border: 1px solid #e0e0e0; display:flex; align-items:center; justify-content:center; gap:6px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <span>No se puede cancelar ni reagendar (faltan menos de 2 horas). Por favor contacta a la barbería.</span>
+                        <span>No se puede cancelar ni reagendar (faltan menos de <?php echo htmlspecialchars($labelHorasLim); ?>). Por favor contacta a la barbería.</span>
                     </div>
                 <?php endif; ?>
             </div>

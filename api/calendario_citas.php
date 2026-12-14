@@ -13,7 +13,7 @@ try {
         $filtro .= ' AND c.barbero_id = ? AND c.reasignacion_pendiente = 0';
         $params[] = $usuario['id'];
     }
-    $base = "SELECT c.id, c.fecha_hora, c.estado, c.sucursal_id, c.barbero_id, c.reasignacion_pendiente,
+    $base = "SELECT c.id, c.cliente_id, c.fecha_hora, c.estado, c.sucursal_id, c.barbero_id, c.reasignacion_pendiente,
         c.motivo_reasignacion, COALESCE(cl.nombre,'Cliente') AS cliente,
         COALESCE(s.nombre,'Servicio') AS servicio, COALESCE(s.duracion_minutos,45) AS duracion,
         u.nombre AS barbero_original, su.nombre AS sucursal
@@ -23,6 +23,18 @@ try {
     $stmt = $pdo->prepare($base . ' WHERE c.fecha_hora >= ? AND c.fecha_hora < ?' . $filtro . ' ORDER BY c.fecha_hora,c.id');
     $stmt->execute($params);
     $eventos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!empty($eventos) && function_exists('obtenerResumenConductaClientes')) {
+        try {
+            $condCal = obtenerResumenConductaClientes($pdo, array_column($eventos, 'cliente_id'));
+            foreach ($eventos as &$ev) {
+                $cc = $condCal[(int) ($ev['cliente_id'] ?? 0)] ?? null;
+                $ev['cliente_cancelaciones'] = $cc ? (int) $cc['canceladas'] : 0;
+                $ev['cliente_no_asistio'] = $cc ? (int) $cc['no_asistio'] : 0;
+                $ev['cliente_bloqueado'] = $cc ? (int) $cc['bloqueado'] : 0;
+            }
+            unset($ev);
+        } catch (Throwable $eCondCal) {}
+    }
     $paramsBarberos = [];
     $filtroBarberos = '';
     $sucursalFiltro = isset($_GET['sucursal_id']) ? (int) $_GET['sucursal_id'] : 0;

@@ -38,6 +38,8 @@ if ($action === 'save_configs') {
         $politica_reserva_check_texto = trim($_POST['politica_reserva_check_texto'] ?? 'He leído y acepto la política de reserva y condiciones de puntualidad.');
         $politica_reserva_requiere_check = (isset($_POST['politica_reserva_requiere_check']) && $_POST['politica_reserva_requiere_check'] === '0') ? '0' : '1';
         $sistema_referidos_activo = (isset($_POST['sistema_referidos_activo']) && ($_POST['sistema_referidos_activo'] === '1' || $_POST['sistema_referidos_activo'] === 'true')) ? '1' : '0';
+        $minutos_anticipacion_reserva = max(0, min(1440, intval($_POST['minutos_anticipacion_reserva'] ?? 40)));
+        $horas_limite_cancelacion = max(0, min(72, intval($_POST['horas_limite_cancelacion'] ?? 1)));
 
         $configs = [
             'puntos_por_corte' => (string)$puntos_por_corte,
@@ -52,6 +54,8 @@ if ($action === 'save_configs') {
             'politica_reserva_check_texto' => $politica_reserva_check_texto,
             'politica_reserva_requiere_check' => $politica_reserva_requiere_check,
             'sistema_referidos_activo' => $sistema_referidos_activo,
+            'minutos_anticipacion_reserva' => (string)$minutos_anticipacion_reserva,
+            'horas_limite_cancelacion' => (string)$horas_limite_cancelacion,
             'smtp_host' => $smtp_host,
             'smtp_port' => (string)$smtp_port,
             'smtp_user' => $smtp_user,

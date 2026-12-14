@@ -187,10 +187,10 @@ function notificarBarbero($pdo, $barberoId, $citaId, $tipo, $datos = []) {
     asegurarTablasNotificaciones($pdo);
 
     // Obtener datos de la cita si no vienen completos
-    if (empty($datos['cliente']) || empty($datos['servicio']) || empty($datos['fecha'])) {
+    if (empty($datos['cliente']) || empty($datos['servicio']) || empty($datos['fecha']) || !isset($datos['telefono'])) {
         try {
             $stmtC = $pdo->prepare("
-                SELECT c.*, cl.nombre as cliente_nombre, s.nombre as servicio_nombre, suc.nombre as sucursal_nombre
+                SELECT c.*, cl.nombre as cliente_nombre, cl.telefono as cliente_telefono, s.nombre as servicio_nombre, suc.nombre as sucursal_nombre
                 FROM citas c
                 LEFT JOIN clientes cl ON c.cliente_id = cl.id
                 LEFT JOIN servicios s ON c.servicio_id = s.id
@@ -202,6 +202,7 @@ function notificarBarbero($pdo, $barberoId, $citaId, $tipo, $datos = []) {
 
             if ($cRow) {
                 $datos['cliente'] = $datos['cliente'] ?? ($cRow['cliente_nombre'] ?? 'Cliente');
+                $datos['telefono'] = $datos['telefono'] ?? ($cRow['cliente_telefono'] ?? '');
                 $datos['servicio'] = $datos['servicio'] ?? ($cRow['servicio_nombre'] ?? 'Servicio');
                 $datos['fecha'] = $datos['fecha'] ?? date('d/m/Y', strtotime($cRow['fecha_hora']));
                 $datos['hora'] = $datos['hora'] ?? date('H:i', strtotime($cRow['fecha_hora']));
@@ -211,6 +212,7 @@ function notificarBarbero($pdo, $barberoId, $citaId, $tipo, $datos = []) {
     }
 
     $cliente = trim($datos['cliente'] ?? 'Cliente');
+    $telefono = trim($datos['telefono'] ?? '');
     $servicio = trim($datos['servicio'] ?? 'Servicio');
     $fecha = trim($datos['fecha'] ?? date('d/m/Y'));
     $hora = trim($datos['hora'] ?? date('H:i'));
@@ -230,7 +232,8 @@ function notificarBarbero($pdo, $barberoId, $citaId, $tipo, $datos = []) {
             break;
         case 'cita_cancelada':
             $titulo = 'Cita Cancelada';
-            $mensaje = "La cita de {$cliente} ({$servicio}) para el {$fecha} a las {$hora} ha sido cancelada.";
+            $telTxt = $telefono !== '' ? " ({$telefono})" : '';
+            $mensaje = "CANCELADA por {$cliente}{$telTxt} - {$servicio} del {$fecha} a las {$hora}.";
             break;
         case 'cita_reagendada':
             $titulo = 'Cita Reagendada';
@@ -274,6 +277,65 @@ function notificarBarbero($pdo, $barberoId, $citaId, $tipo, $datos = []) {
         }
     } catch (Exception $e) {}
 
+    return true;
+}
+
+/**
+ * Notificar a los administradores de la sucursal cuando un cliente cancela una cita.
+ */
+function notificarAdminsCancelacion($pdo, $sucursalId, $citaId, $titulo, $mensaje, $url = '/citas.php') {
+    $sucursalId = intval($sucursalId);
+    $citaId = intval($citaId);
+    asegurarTablasNotificaciones($pdo);
+
+    try {
+        if ($sucursalId > 0) {
+            $stmtAdmins = $pdo->prepare("
+                SELECT DISTINCT u.id
+                FROM usuarios u
+                LEFT JOIN usuarios_sucursales us ON us.usuario_id = u.id
+                WHERE u.activo = 1 AND u.rol IN ('admin', 'admin_local', 'administrador', 'superadmin')
+                  AND (u.rol IN ('admin', 'administrador', 'superadmin') OR u.sucursal_id = ? OR us.sucursal_id = ?)
+            ");
+            $stmtAdmins->execute([$sucursalId, $sucursalId]);
+        } else {
+            $stmtAdmins = $pdo->query("SELECT id FROM usuarios WHERE activo = 1 AND rol IN ('admin', 'admin_local', 'administrador', 'superadmin')");
+        }
+        $adminIds = array_map('intval', $stmtAdmins->fetchAll(PDO::FETCH_COLUMN));
+    } catch (Throwable $e) {
+        return false;
+    }
+
+    foreach ($adminIds as $aid) {
+        if ($aid <= 0) continue;
+        try {
+            $stmtIns = $pdo->prepare("
+                INSERT INTO notificaciones_pwa (usuario_id, cita_id, titulo, mensaje, url, leido, fecha_creacion)
+                VALUES (?, ?, ?, ?, ?, 0, NOW())
+            ");
+            $stmtIns->execute([$aid, $citaId ?: null, $titulo, $mensaje, $url]);
+        } catch (Throwable $e) {}
+
+        try {
+            $stmtSubs = $pdo->prepare("SELECT * FROM push_subscriptions WHERE usuario_id = ?");
+            $stmtSubs->execute([$aid]);
+            $subs = $stmtSubs->fetchAll(PDO::FETCH_ASSOC);
+            if (!empty($subs)) {
+                $payload = json_encode([
+                    'title' => $titulo,
+                    'body' => $mensaje,
+                    'icon' => '/assets/icons/favicon.png',
+                    'url' => $url,
+                    'data' => ['url' => $url, 'cita_id' => $citaId, 'tipo' => 'cita_cancelada']
+                ]);
+                foreach ($subs as $sub) {
+                    if (!empty($sub['endpoint'])) {
+                        @enviarWebPushVapid($sub, $payload);
+                    }
+                }
+            }
+        } catch (Throwable $e) {}
+    }
     return true;
 }
 

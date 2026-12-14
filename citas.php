@@ -568,11 +568,21 @@ function toggleFiltroHoy() {
             </tr>
         </thead>
         <tbody>
+            <?php
+            $conductaClientes = [];
+            if (count($citas) > 0 && function_exists('obtenerResumenConductaClientes')) {
+                try {
+                    $conductaClientes = obtenerResumenConductaClientes(getConnection(), array_column($citas, 'cliente_id'));
+                } catch (Throwable $eCond) {}
+            }
+            $esAdminCitas = esAdministradorCaja($currentUser);
+            ?>
             <?php if (count($citas) > 0): ?>
                 <?php foreach ($citas as $cita): 
                     $cliInit = strtoupper(mb_substr($cita['cliente_nombre'] ?? 'C', 0, 1, 'UTF-8'));
                     $barbInit = strtoupper(mb_substr($cita['barbero_nombre'] ?? 'B', 0, 1, 'UTF-8'));
                     $searchData = strtolower($cita['cliente_nombre'] . ' ' . ($cita['cliente_telefono'] ?? '') . ' ' . $cita['servicio_nombre'] . ' ' . $cita['barbero_nombre'] . ' ' . $cita['sucursal_nombre'] . ' ' . $cita['estado'] . ' ' . date('d/m/Y', strtotime($cita['fecha_hora'])));
+                    $condCli = $conductaClientes[(int) ($cita['cliente_id'] ?? 0)] ?? null;
                 ?>
                     <tr class="cita-row" id="cita-row-<?php echo $cita['id']; ?>" data-search="<?php echo htmlspecialchars($searchData); ?>">
                         <td>
@@ -593,7 +603,37 @@ function toggleFiltroHoy() {
                                     <div class="avatar-circle-sm"><?php echo $cliInit; ?></div>
                                 <?php endif; ?>
                                 <div>
-                                    <div style="font-weight: 700; color: #111827;"><?php echo htmlspecialchars($cita['cliente_nombre']); ?></div>
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <?php if ($esAdminCitas && !empty($cita['cliente_id'])): ?>
+                                            <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cita['cliente_id']; ?>)" style="background:none;border:none;padding:0;font-weight:800;color:#111827;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#CBD5E1;font-size:0.9rem;" title="Ver dashboard e historial completo del cliente">
+                                                <?php echo htmlspecialchars($cita['cliente_nombre']); ?>
+                                            </button>
+                                            <button type="button" onclick="abrirDashboardClienteAdmin(<?php echo (int) $cita['cliente_id']; ?>)" style="background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;cursor:pointer;" title="Abrir historial visual del cliente">
+                                                📊 Historial
+                                            </button>
+                                        <?php else: ?>
+                                            <div style="font-weight: 700; color: #111827;"><?php echo htmlspecialchars($cita['cliente_nombre']); ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if ($condCli && (!empty($condCli['alerta_cancelaciones']) || !empty($condCli['no_asistio']) || !empty($condCli['bloqueado']))): ?>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;">
+                                            <?php if (!empty($condCli['alerta_cancelaciones'])): ?>
+                                                <span style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;" title="Este cliente ya ha cancelado más de una vez antes">
+                                                    ⚠️ Canceló <?php echo (int) $condCli['canceladas']; ?> veces antes
+                                                </span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($condCli['no_asistio'])): ?>
+                                                <span style="background:#FFEDD5;color:#C2410C;border:1px solid #FB923C;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:800;">
+                                                    🚫 No asistió (<?php echo (int) $condCli['no_asistio']; ?>)
+                                                </span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($condCli['bloqueado'])): ?>
+                                                <span style="background:#FEE2E2;color:#DC2626;border:1px solid #F87171;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:900;">
+                                                    🔒 Bloqueado
+                                                </span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                     <?php if (($currentUser['rol'] === 'admin' || $currentUser['rol'] === 'admin_local') && !empty($cita['cliente_telefono'])):
                                         $wa_phone = formatPhoneForWhatsapp($cita['cliente_telefono']);
                                         $wa_msg = urlencode("Hola " . explode(' ', $cita['cliente_nombre'])[0] . ", te escribo de Kortzen sobre tu cita.");
@@ -1938,5 +1978,7 @@ function toggleFiltroHoy() {
         }
     });
 </script>
+<?php include 'includes/modal_historial_cliente.php'; ?>
+<script src="js/historial-cliente-modal.js?v=20261214-1" defer></script>
 
 <?php include 'includes/footer.php'; ?>

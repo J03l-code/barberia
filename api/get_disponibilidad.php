@@ -235,8 +235,12 @@ try {
         $candidatos = array_unique($candidatos);
         sort($candidatos);
 
-        // Margen de anticipación mínima para hoy (+15 min) salvo solicitud administrativa/walk-in
-        $nowMargin = ($fDate === date('Y-m-d') && !$allowPast) ? time() + (15 * 60) : 0;
+        // Margen de anticipación mínima para hoy (por defecto +40 min configurable) salvo solicitud administrativa/walk-in
+        $politicasReserva = function_exists('obtenerPoliticasReservaCancelacion')
+            ? obtenerPoliticasReservaCancelacion($pdo)
+            : ['minutos_anticipacion_reserva' => 40, 'horas_limite_cancelacion' => 1];
+        $minAnticipacion = (int) ($politicasReserva['minutos_anticipacion_reserva'] ?? 40);
+        $nowMargin = ($fDate === date('Y-m-d') && !$allowPast) ? time() + ($minAnticipacion * 60) : 0;
         $slots = [];
 
         foreach ($candidatos as $cur) {
@@ -246,7 +250,7 @@ try {
                 continue;
             }
 
-            // Si es hoy y no se permite pasado, descartar turnos pasados o con menos de 15 minutos de anticipación
+            // Si es hoy y no se permite pasado, descartar turnos pasados o con menos minutos de anticipación que la política
             if (!$allowPast && $fDate === date('Y-m-d') && $cur < $nowMargin) {
                 continue;
             }

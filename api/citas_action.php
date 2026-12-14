@@ -61,6 +61,7 @@ try {
             if (!isClienteLoggedIn()) {
                 throw new Exception('Debes iniciar sesión.');
             }
+            asegurarColumnasControlClientes($pdo);
             $clienteId = $_SESSION['cliente_id'];
             $citaId = intval($_POST['id'] ?? 0);
 
@@ -68,8 +69,17 @@ try {
                 throw new Exception('Cita inválida.');
             }
 
-            // Verificar propiedad de la cita y tiempo límite (> 2 horas)
-            $stmtCita = $pdo->prepare("SELECT id, barbero_id, fecha_hora, estado FROM citas WHERE id = ? AND cliente_id = ?");
+            // Verificar propiedad de la cita y tiempo límite configurado (por defecto 1 hora)
+            $stmtCita = $pdo->prepare("
+                SELECT c.id, c.barbero_id, c.sucursal_id, c.fecha_hora, c.estado,
+                       COALESCE(cl.nombre, 'Cliente') AS cliente_nombre,
+                       COALESCE(cl.telefono, '') AS cliente_telefono,
+                       COALESCE(s.nombre, 'Servicio') AS servicio_nombre
+                FROM citas c
+                LEFT JOIN clientes cl ON cl.id = c.cliente_id
+                LEFT JOIN servicios s ON s.id = c.servicio_id
+                WHERE c.id = ? AND c.cliente_id = ?
+            ");
             $stmtCita->execute([$citaId, $clienteId]);
             $cita = $stmtCita->fetch(PDO::FETCH_ASSOC);
 
@@ -82,19 +92,46 @@ try {
             }
 
             $timestampCita = strtotime($cita['fecha_hora']);
-            $diferenciaHoras = ($timestampCita - time()) / 3600;
-
-            if ($diferenciaHoras < 2) {
-                throw new Exception('Las citas solo se pueden cancelar con al menos 2 horas de anticipación. Por favor contacta directamente a la barbería.');
+            $politicas = obtenerPoliticasReservaCancelacion($pdo);
+            $horasLimite = (int) ($politicas['horas_limite_cancelacion'] ?? 1);
+            if ($horasLimite > 0 && ($timestampCita - time()) < ($horasLimite * 3600)) {
+                $labelH = $horasLimite === 1 ? '1 hora' : "{$horasLimite} horas";
+                throw new Exception("Las citas solo se pueden cancelar con al menos {$labelH} de anticipación. Por favor contacta directamente a la barbería.");
             }
 
-            $stmtCancel = $pdo->prepare("UPDATE citas SET estado = 'cancelada' WHERE id = ?");
-            $stmtCancel->execute([$citaId]);
+            $cName = trim((string) ($cita['cliente_nombre'] ?? 'Cliente'));
+            $cTel = trim((string) ($cita['cliente_telefono'] ?? ''));
+            $srvNom = (string) ($cita['servicio_nombre'] ?? 'Servicio');
+            $stmtCancel = $pdo->prepare("UPDATE citas SET estado = 'cancelada', cancelado_por = ?, fecha_cancelacion = ? WHERE id = ?");
+            $stmtCancel->execute(['Cliente: ' . $cName, date('Y-m-d H:i:s'), $citaId]);
 
-            // Notificar al barbero en tiempo real
+            // Notificar al barbero y administradores en tiempo real con nombre, teléfono y hora
+            $fechaFmt = date('d/m/Y', $timestampCita);
+            $horaFmt = date('H:i', $timestampCita);
             try {
-                notificarBarbero($pdo, $cita['barbero_id'] ?? 0, $citaId, 'cita_cancelada');
+                notificarBarbero($pdo, (int) ($cita['barbero_id'] ?? 0), $citaId, 'cita_cancelada', [
+                    'cliente' => $cName,
+                    'telefono' => $cTel,
+                    'servicio' => $srvNom,
+                    'fecha' => $fechaFmt,
+                    'hora' => $horaFmt
+                ]);
+                if (function_exists('notificarAdminsCancelacion')) {
+                    $telTxt = $cTel !== '' ? " ({$cTel})" : '';
+                    notificarAdminsCancelacion(
+                        $pdo,
+                        (int) ($cita['sucursal_id'] ?? 0),
+                        $citaId,
+                        'Cita Cancelada por Cliente',
+                        "CANCELADA por {$cName}{$telTxt} - {$srvNom} del {$fechaFmt} a las {$horaFmt}."
+                    );
+                }
             } catch (Exception $eNotif) {}
+
+            if (function_exists('registrarLog')) {
+                $telLog = $cTel !== '' ? " ($cTel)" : '';
+                registrarLog('CANCELAR', 'citas', $citaId, "El cliente '$cName'$telLog canceló su cita #$citaId ($fechaFmt $horaFmt).");
+            }
 
             header('Location: ../cliente-dashboard.php?success=' . urlencode('Tu cita ha sido cancelada exitosamente.'));
             exit;

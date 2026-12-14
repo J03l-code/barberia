@@ -91,6 +91,19 @@ try {
         $_SESSION['cliente_logged_in'] = true;
     }
 
+    // Validar que el cliente no esté bloqueado para reservas en línea
+    if (function_exists('clienteEstaBloqueado')) {
+        $cliBloqueado = clienteEstaBloqueado($pdo, (int) $clienteId, $emailCliente ?? null, $telefono ?? null);
+        if ($cliBloqueado) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Tu cuenta tiene restringidas las reservas en línea. Por favor comunícate directamente con la barbería por WhatsApp.'
+            ]);
+            exit;
+        }
+    }
+
     // 1. Obtener precio y nombre del servicio
     $stmtServicio = $pdo->prepare("SELECT * FROM servicios WHERE id = ?");
     $stmtServicio->execute([$servicioId]);
@@ -142,6 +155,15 @@ try {
     $fechaHora = "$fecha $hora:00";
     $slotStartTs = strtotime($fechaHora);
     $slotEndTs = $slotStartTs + ($duracionServicio * 60);
+
+    // Validar anticipación mínima para reservas en línea (por defecto 40 minutos)
+    $politicasReserva = function_exists('obtenerPoliticasReservaCancelacion')
+        ? obtenerPoliticasReservaCancelacion($pdo)
+        : ['minutos_anticipacion_reserva' => 40, 'horas_limite_cancelacion' => 1];
+    $minAntReserva = (int) ($politicasReserva['minutos_anticipacion_reserva'] ?? 40);
+    if ($minAntReserva > 0 && $slotStartTs < (time() + ($minAntReserva * 60))) {
+        throw new Exception("Las citas deben agendarse con al menos {$minAntReserva} minutos de anticipación.");
+    }
 
     // 2. Si es "Cualquier barbero disponible" (barberoId === 0), asignar el barbero libre (exclusivo rol = 'barbero')
     if ($barberoId === 0) {
